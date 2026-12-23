@@ -18,44 +18,36 @@ local Library do
 
     gethui = gethui or function() return CoreGui end
 
-    -- Variables
     local LocalPlayer = Players.LocalPlayer
     local Camera = Workspace.CurrentCamera
     local Mouse = cloneref and cloneref(LocalPlayer:GetMouse()) or LocalPlayer:GetMouse()
 
-    -- Globals
     local FromRGB = Color3.fromRGB
     local FromHSV = Color3.fromHSV
     local FromHex = Color3.fromHex
-
     local RGBSequence = ColorSequence.new
     local RGBSequenceKeypoint = ColorSequenceKeypoint.new
     local NumSequence = NumberSequence.new
     local NumSequenceKeypoint = NumberSequenceKeypoint.new
-
     local UDim2New = UDim2.new
     local UDimNew = UDim.new
     local Vector2New = Vector2.new
-
     local MathClamp = math.clamp
     local MathFloor = math.floor
     local MathAbs = math.abs
     local MathSin = math.sin
-
     local TableInsert = table.insert
     local TableFind = table.find
     local TableRemove = table.remove
     local TableConcat = table.concat
     local TableClone = table.clone
     local TableUnpack = table.unpack
-
     local StringFormat = string.format
     local StringFind = string.find
     local StringGSub = string.gsub
     local StringLower = string.lower
     local StringSub = string.sub
     local StringLen = string.len
-
     local InstanceNew = Instance.new
     local RectNew = Rect.new
     local IsMobile = UserInputService.TouchEnabled or false
@@ -90,7 +82,6 @@ local Library do
         CopiedColor = false,
         Font = nil
     }
-
     Library.__index = Library
     Library.Pages.__index = Library.Pages
     Library.Sections.__index = Library.Sections
@@ -108,7 +99,6 @@ local Library do
     }
     Library.Theme = TableClone(Themes["Default"])
 
-    -- Folders / Images
     for Index, Value in Library.Folders do
         if not isfolder(Value) then makefolder(Value) end
     end
@@ -119,22 +109,16 @@ local Library do
         end
     end
 
-    -- Tween
     local Tween = { } do
         Tween.__index = Tween
-
         Tween.Create = function(self, Item, Info, Goal, IsRawItem)
             Item = IsRawItem and Item or Item.Instance
             Info = Info or TweenInfo.new(Library.Tween.Time, Library.Tween.Style, Library.Tween.Direction)
-            local NewTween = {
-                Tween = TweenService:Create(Item, Info, Goal),
-                Info = Info, Goal = Goal, Item = Item
-            }
+            local NewTween = { Tween = TweenService:Create(Item, Info, Goal), Info = Info, Goal = Goal, Item = Item }
             NewTween.Tween:Play()
             setmetatable(NewTween, Tween)
             return NewTween
         end
-
         Tween.GetProperty = function(self, Item)
             Item = Item or self.Item
             if Item:IsA("Frame") then return { "BackgroundTransparency" }
@@ -144,55 +128,37 @@ local Library do
             elseif Item:IsA("TextBox") then return { "TextTransparency", "BackgroundTransparency" }
             elseif Item:IsA("UIStroke") then return { "Transparency" } end
         end
-
         Tween.FadeItem = function(self, Item, Property, Visibility, Speed)
             local Item = Item or self.Item
             local OldTransparency = Item[Property]
             Item[Property] = Visibility and 1 or OldTransparency
-            local NewTween = Tween:Create(Item, TweenInfo.new(Speed or Library.FadeSpeed, Library.Tween.Style, Library.Tween.Direction), {
-                [Property] = Visibility and OldTransparency or 1
-            }, true)
+            local NewTween = Tween:Create(Item, TweenInfo.new(Speed or Library.FadeSpeed, Library.Tween.Style, Library.Tween.Direction), { [Property] = Visibility and OldTransparency or 1 }, true)
             Library:Connect(NewTween.Tween.Completed, function()
                 if not Visibility then task.wait() Item[Property] = OldTransparency end
             end)
             return NewTween
         end
-
         Tween.Get = function(self) if not self.Tween then return end return self.Tween, self.Info, self.Goal end
         Tween.Pause = function(self) if not self.Tween then return end self.Tween:Pause() end
         Tween.Play = function(self) if not self.Tween then return end self.Tween:Play() end
         Tween.Clean = function(self) if not self.Tween then return end Tween:Pause() self = nil end
     end
 
-    -- Instances
     local Instances = { } do
         Instances.__index = Instances
-
         Instances.Create = function(self, Class, Properties)
             local NewItem = { Instance = InstanceNew(Class), Properties = Properties, Class = Class }
             setmetatable(NewItem, Instances)
-            for Property, Value in NewItem.Properties do
-                NewItem.Instance[Property] = Value
-            end
+            for Property, Value in NewItem.Properties do NewItem.Instance[Property] = Value end
             return NewItem
         end
-
-        Instances.AddToTheme = function(self, Properties)
-            if not self.Instance then return end
-            Library:AddToTheme(self, Properties)
-        end
-
-        Instances.ChangeItemTheme = function(self, Properties)
-            if not self.Instance then return end
-            Library:ChangeItemTheme(self, Properties)
-        end
-
+        Instances.AddToTheme = function(self, Properties) if not self.Instance then return end Library:AddToTheme(self, Properties) end
+        Instances.ChangeItemTheme = function(self, Properties) if not self.Instance then return end Library:ChangeItemTheme(self, Properties) end
         Instances.Set = function(self, Property, Value)
             if not self.Instance then return end
             if not self.Instance[Property] then return end
             self.Instance[Property] = Value
         end
-
         Instances.Connect = function(self, Event, Callback, Name)
             if not self.Instance then return end
             if not self.Instance[Event] then return end
@@ -202,23 +168,9 @@ local Library do
             end
             return Library:Connect(self.Instance[Event], Callback, Name)
         end
-
-        Instances.Tween = function(self, Info, Goal)
-            if not self.Instance then return end
-            return Tween:Create(self, Info, Goal)
-        end
-
-        Instances.Disconnect = function(self, Name)
-            if not self.Instance then return end
-            return Library:Disconnect(Name)
-        end
-
-        Instances.Clean = function(self)
-            if not self.Instance then return end
-            self.Instance:Destroy()
-            self = nil
-        end
-
+        Instances.Tween = function(self, Info, Goal) if not self.Instance then return end return Tween:Create(self, Info, Goal) end
+        Instances.Disconnect = function(self, Name) if not self.Instance then return end return Library:Disconnect(Name) end
+        Instances.Clean = function(self) if not self.Instance then return end self.Instance:Destroy() self = nil end
         Instances.MakeDraggable = function(self)
             if not self.Instance then return end
             local Gui = self.Instance
@@ -250,18 +202,10 @@ local Library do
             end)
             return Dragging
         end
-
-        Instances.OnHover = function(self, Function)
-            if not self.Instance then return end
-            return Library:Connect(self.Instance.MouseEnter, Function)
-        end
-        Instances.OnHoverLeave = function(self, Function)
-            if not self.Instance then return end
-            return Library:Connect(self.Instance.MouseLeave, Function)
-        end
+        Instances.OnHover = function(self, Function) if not self.Instance then return end return Library:Connect(self.Instance.MouseEnter, Function) end
+        Instances.OnHoverLeave = function(self, Function) if not self.Instance then return end return Library:Connect(self.Instance.MouseLeave, Function) end
     end
 
-    -- Custom font
     local CustomFont = { } do
         function CustomFont:New(Name, Weight, Style, Data)
             if isfile(Library.Folders.Assets .. "/" .. Name .. ".json") then
@@ -270,10 +214,7 @@ local Library do
             if not isfile(Library.Folders.Assets .. "/" .. Name .. ".ttf") then
                 writefile(Library.Folders.Assets .. "/" .. Name .. ".ttf", game:HttpGet(Data.Url))
             end
-            local FontData = {
-                name = Name,
-                faces = { { name = "Regular", weight = Weight, style = Style, assetId = getcustomasset(Library.Folders.Assets .. "/" .. Name .. ".ttf") } }
-            }
+            local FontData = { name = Name, faces = { { name = "Regular", weight = Weight, style = Style, assetId = getcustomasset(Library.Folders.Assets .. "/" .. Name .. ".ttf") } } }
             writefile(Library.Folders.Assets .. "/" .. Name .. ".json", HttpService:JSONEncode(FontData))
             return Font.new(getcustomasset(Library.Folders.Assets .. "/" .. Name .. ".json"))
         end
@@ -286,59 +227,42 @@ local Library do
         Library.Font = CustomFont:Get("PoppinsMedium")
     end
 
-    Library.Holder = Instances:Create("ScreenGui", {
-        Parent = gethui(), Name = "\0", ZIndexBehavior = Enum.ZIndexBehavior.Global, DisplayOrder = 2, ResetOnSpawn = false
-    })
-    Library.UnusedHolder = Instances:Create("ScreenGui", {
-        Parent = gethui(), Name = "\0", ZIndexBehavior = Enum.ZIndexBehavior.Global, Enabled = false
-    })
+    Library.Holder = Instances:Create("ScreenGui", { Parent = gethui(), Name = "\0", ZIndexBehavior = Enum.ZIndexBehavior.Global, DisplayOrder = 2, ResetOnSpawn = false })
+    Library.UnusedHolder = Instances:Create("ScreenGui", { Parent = gethui(), Name = "\0", ZIndexBehavior = Enum.ZIndexBehavior.Global, Enabled = false })
     Library.NotifHolder = Instances:Create("Frame", {
         Parent = Library.Holder.Instance, Name = "\0", BackgroundTransparency = 1, Size = UDim2New(0, 0, 1, 0),
         BorderColor3 = FromRGB(0, 0, 0), BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = FromRGB(255, 255, 255)
     })
-    Instances:Create("UIListLayout", {
-        Parent = Library.NotifHolder.Instance, Name = "\0",
-        VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDimNew(0, 14), SortOrder = Enum.SortOrder.LayoutOrder
-    })
-    Instances:Create("UIPadding", {
-        Parent = Library.NotifHolder.Instance, Name = "\0",
-        PaddingTop = UDimNew(0, 12), PaddingBottom = UDimNew(0, 12),
-        PaddingRight = UDimNew(0, 12), PaddingLeft = UDimNew(0, 12)
-    })
+    Instances:Create("UIListLayout", { Parent = Library.NotifHolder.Instance, Name = "\0", VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDimNew(0, 14), SortOrder = Enum.SortOrder.LayoutOrder })
+    Instances:Create("UIPadding", { Parent = Library.NotifHolder.Instance, Name = "\0", PaddingTop = UDimNew(0, 12), PaddingBottom = UDimNew(0, 12), PaddingRight = UDimNew(0, 12), PaddingLeft = UDimNew(0, 12) })
 
     Library.Unload = function(self)
         for Index, Value in self.Connections do Value.Connection:Disconnect() end
         for Index, Value in self.Threads do coroutine.close(Value) end
         if self.Holder then self.Holder:Clean() end
-        Library = nil
-        getgenv().Library = nil
+        Library = nil getgenv().Library = nil
     end
-
     Library.GetImage = function(self, Image)
         local ImageData = self.Images[Image]
         if not ImageData then return end
         return getcustomasset(self.Folders.Assets .. "/" .. ImageData[1])
     end
-
     Library.Round = function(self, Number, Float)
         local Multiplier = 1 / (Float or 1)
         return MathFloor(Number * Multiplier) / Multiplier
     end
-
     Library.Thread = function(self, Function)
         local NewThread = coroutine.create(Function)
         coroutine.wrap(function() coroutine.resume(NewThread) end)()
         TableInsert(self.Threads, NewThread)
         return NewThread
     end
-
     Library.SafeCall = function(self, Function, ...)
         local Arguements = { ... }
         local Success, Result = pcall(Function, TableUnpack(Arguements))
         if not Success then warn(Result) return false end
         return Success
     end
-
     Library.Connect = function(self, Event, Callback, Name)
         Name = Name or StringFormat("Connection%s%s", self.UnnamedConnections + 1, HttpService:GenerateGUID(false))
         local NewConnection = { Event = Event, Callback = Callback, Name = Name, Connection = nil }
@@ -346,29 +270,20 @@ local Library do
         TableInsert(self.Connections, NewConnection)
         return NewConnection
     end
-
     Library.Disconnect = function(self, Name)
         for _, Connection in self.Connections do
-            if Connection.Name == Name then
-                Connection.Connection:Disconnect()
-                break
-            end
+            if Connection.Name == Name then Connection.Connection:Disconnect() break end
         end
     end
-
     Library.NextFlag = function(self)
         local FlagNumber = self.UnnamedFlags + 1
         return StringFormat("Flag%s%s", FlagNumber, HttpService:GenerateGUID(false))
     end
-
     Library.LimitHeight = function(self, Item, MaxHeight)
         Item = Item.Instance
         local AbsoluteSize = Item.AbsoluteSize
-        if AbsoluteSize.Y >= MaxHeight then
-            Item.Size = UDim2New(0, AbsoluteSize.X, 0, MaxHeight)
-        end
+        if AbsoluteSize.Y >= MaxHeight then Item.Size = UDim2New(0, AbsoluteSize.X, 0, MaxHeight) end
     end
-
     Library.AddToTheme = function(self, Item, Properties)
         Item = Item.Instance or Item
         local ThemeData = { Item = Item, Properties = Properties }
@@ -379,20 +294,17 @@ local Library do
         TableInsert(self.ThemeItems, ThemeData)
         self.ThemeMap[Item] = ThemeData
     end
-
     Library.RemoveFromTheme = function(self, Item)
         Item = Item.Instance or Item
         if not self.ThemeMap[Item] then return end
         self.ThemeMap[Item].Properties = nil
         self.ThemeMap[Item] = nil
     end
-
     Library.ChangeItemTheme = function(self, Item, Properties)
         Item = Item.Instance or Item
         if not self.ThemeMap[Item] then return end
         self.ThemeMap[Item].Properties = Properties
     end
-
     Library.ChangeTheme = function(self, Theme, Color)
         self.Theme[Theme] = Color
         for _, Item in self.ThemeItems do
@@ -402,21 +314,17 @@ local Library do
             end
         end
     end
-
     Library.GetConfig = function(self)
         local Config = { }
         Library:SafeCall(function()
             for Index, Value in Library.Flags do
-                if type(Value) == "table" and Value.Key then
-                    Config[Index] = {Key = tostring(Value.Key), Mode = Value.Mode}
-                elseif type(Value) == "table" and Value.Color then
-                    Config[Index] = {Color = "#" .. Value.Color, Alpha = Value.Alpha}
+                if type(Value) == "table" and Value.Key then Config[Index] = {Key = tostring(Value.Key), Mode = Value.Mode}
+                elseif type(Value) == "table" and Value.Color then Config[Index] = {Color = "#" .. Value.Color, Alpha = Value.Alpha}
                 else Config[Index] = Value end
             end
         end)
         return HttpService:JSONEncode(Config)
     end
-
     Library.LoadConfig = function(self, Config)
         local Decoded = HttpService:JSONDecode(Config)
         local Success, Result = Library:SafeCall(function()
@@ -430,13 +338,9 @@ local Library do
         end)
         return Success, Result
     end
-
     Library.DeleteConfig = function(self, Config)
-        if isfile(Library.Folders.Configs .. "/" .. Config) then
-            delfile(Library.Folders.Configs .. "/" .. Config)
-        end
+        if isfile(Library.Folders.Configs .. "/" .. Config) then delfile(Library.Folders.Configs .. "/" .. Config) end
     end
-
     Library.RefreshConfigsList = function(self, Element)
         local CurrentList = { } local List = { }
         local ConfigFolderName = StringGSub(Library.Folders.Configs, Library.Folders.Directory .. "/", "")
@@ -449,12 +353,8 @@ local Library do
             for Index = 1, #List do
                 if List[Index] ~= CurrentList[Index] then IsNew = true break end
             end
-        else
-            CurrentList = List
-            Element:Refresh(CurrentList)
-        end
+        else CurrentList = List Element:Refresh(CurrentList) end
     end
-
     Library.IsMouseOverFrame = function(self, Frame)
         Frame = Frame.Instance
         local MousePosition = Vector2New(Mouse.X, Mouse.Y)
@@ -462,26 +362,21 @@ local Library do
         and MousePosition.Y >= Frame.AbsolutePosition.Y and MousePosition.Y <= Frame.AbsolutePosition.Y + Frame.AbsoluteSize.Y
     end
 
-    -- ============================================================
     -- COMPONENTS
-    -- ============================================================
     local Components = { } do
-
         Components.Toggle = function(self, Data)
             local Toggle = { Flag = Data.Flag, Value = false }
             local Items = { } do
                 Items["Toggle"] = Instances:Create("TextButton", {
-                    Parent = Data.Parent.Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(0, 0, 0), BorderColor3 = FromRGB(0, 0, 0), Text = "",
-                    AutoButtonColor = false, BackgroundTransparency = 1, ZIndex = 2,
-                    Size = UDim2New(1, 0, 0, 16), BorderSizePixel = 0, TextSize = 14, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Data.Parent.Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(0, 0, 0),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
+                    ZIndex = 2, Size = UDim2New(1, 0, 0, 16), BorderSizePixel = 0, TextSize = 14, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Items["Text"] = Instances:Create("TextLabel", {
-                    Parent = Items["Toggle"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), Text = Data.Name,
-                    AnchorPoint = Vector2New(0, 0.5), Size = UDim2New(0, 0, 0, 15), BackgroundTransparency = 1,
-                    Position = UDim2New(0, 0, 0.5, 0), ZIndex = 2, BorderSizePixel = 0,
-                    AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Toggle"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = Data.Name, AnchorPoint = Vector2New(0, 0.5),
+                    Size = UDim2New(0, 0, 0, 15), BackgroundTransparency = 1, Position = UDim2New(0, 0, 0.5, 0),
+                    ZIndex = 2, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Text"]:AddToTheme({TextColor3 = "Text"})
                 Items["Indicator"] = Instances:Create("Frame", {
                     Parent = Items["Toggle"].Instance, Name = "\0", AnchorPoint = Vector2New(1, 0),
@@ -496,22 +391,21 @@ local Library do
                     return RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, Library.Theme["Gradient"])}
                 end})
                 Items["Check"] = Instances:Create("ImageLabel", {
-                    Parent = Items["Indicator"].Instance, Name = "\0", ImageColor3 = FromRGB(0, 0, 0),
-                    ImageTransparency = 1, BorderColor3 = FromRGB(0, 0, 0), AnchorPoint = Vector2New(0.5, 0.5),
+                    Parent = Items["Indicator"].Instance, Name = "\0", ImageColor3 = FromRGB(0, 0, 0), ImageTransparency = 1,
+                    BorderColor3 = FromRGB(0, 0, 0), AnchorPoint = Vector2New(0.5, 0.5),
                     Image = "rbxassetid://100217033137980", BackgroundTransparency = 1, Position = UDim2New(0.5, 0, 0.5, 0),
                     ZIndex = 2, Size = UDim2New(1, -4, 1, -4), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Items["SubElements"] = Instances:Create("Frame", {
-                    Parent = Items["Toggle"].Instance, Name = "\0", BorderColor3 = FromRGB(0, 0, 0),
-                    AnchorPoint = Vector2New(1, 0), BackgroundTransparency = 1, Position = UDim2New(1, -24, 0, 0),
-                    Size = UDim2New(0, 0, 1, 0), ZIndex = 2, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Toggle"].Instance, Name = "\0", BorderColor3 = FromRGB(0, 0, 0), AnchorPoint = Vector2New(1, 0),
+                    BackgroundTransparency = 1, Position = UDim2New(1, -24, 0, 0), Size = UDim2New(0, 0, 1, 0), ZIndex = 2,
+                    BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Instances:Create("UIListLayout", {
                     Parent = Items["SubElements"].Instance, Name = "\0", FillDirection = Enum.FillDirection.Horizontal,
                     HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDimNew(0, 6), SortOrder = Enum.SortOrder.LayoutOrder
                 })
             end
-
             function Toggle:Get() return self.Value end
             function Toggle:Set(Bool)
                 self.Value = Bool
@@ -528,7 +422,6 @@ local Library do
                 if Data.Callback then Library:SafeCall(Data.Callback, self.Value) end
             end
             function Toggle:SetVisibility(Bool) Items["Toggle"].Instance.Visible = Bool end
-
             Items["Toggle"]:Connect("MouseButton1Down", function() Toggle:Set(not Toggle.Value) end)
             Toggle:Set(Data.Default)
             Library.SetFlags[Toggle.Flag] = function(Value) Toggle:Set(Value) end
@@ -550,10 +443,9 @@ local Library do
             function Button:Add(Name, Callback)
                 local SubButton = { } local SubItems = { }
                 SubItems["NewButton"] = Instances:Create("TextButton", {
-                    Parent = Items["Button"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(0, 0, 0), BorderColor3 = FromRGB(0, 0, 0), Text = "",
-                    AutoButtonColor = false, Size = UDim2New(1, 0, 1, 0), BorderSizePixel = 0,
-                    ZIndex = 2, TextSize = 14, BackgroundColor3 = FromRGB(40, 38, 49)
+                    Parent = Items["Button"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(0, 0, 0),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = "", AutoButtonColor = false, Size = UDim2New(1, 0, 1, 0),
+                    BorderSizePixel = 0, ZIndex = 2, TextSize = 14, BackgroundColor3 = FromRGB(40, 38, 49)
                 })  SubItems["NewButton"]:AddToTheme({BackgroundColor3 = "Element"})
                 Instances:Create("UICorner", { Parent = SubItems["NewButton"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Instances:Create("UIGradient", {
@@ -563,11 +455,10 @@ local Library do
                     return RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, Library.Theme["Gradient"])}
                 end})
                 SubItems["Text"] = Instances:Create("TextLabel", {
-                    Parent = SubItems["NewButton"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), Text = Name,
-                    AnchorPoint = Vector2New(0.5, 0.5), Size = UDim2New(0, 0, 0, 15), BackgroundTransparency = 1,
-                    Position = UDim2New(0.5, 0, 0.5, 0), ZIndex = 2, BorderSizePixel = 0,
-                    AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = SubItems["NewButton"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = Name, AnchorPoint = Vector2New(0.5, 0.5),
+                    Size = UDim2New(0, 0, 0, 15), BackgroundTransparency = 1, Position = UDim2New(0.5, 0, 0.5, 0),
+                    ZIndex = 2, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  SubItems["Text"]:AddToTheme({TextColor3 = "Text"})
                 function SubButton:Press()
                     SubItems["NewButton"]:ChangeItemTheme({BackgroundColor3 = "Accent"})
@@ -587,19 +478,18 @@ local Library do
             local Slider = { Flag = Data.Flag, Value = 0, Sliding = false }
             local Items = { } do
                 Items["Slider"] = Instances:Create("Frame", {
-                    Parent = Data.Parent.Instance, Name = "\0", BackgroundTransparency = 1,
-                    BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(1, 0, 0, 33), ZIndex = 2, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Data.Parent.Instance, Name = "\0", BackgroundTransparency = 1, BorderColor3 = FromRGB(0, 0, 0),
+                    Size = UDim2New(1, 0, 0, 33), ZIndex = 2, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Items["Text"] = Instances:Create("TextLabel", {
-                    Parent = Items["Slider"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), Text = Data.Name,
-                    ZIndex = 2, BackgroundTransparency = 1, Size = UDim2New(0, 0, 0, 15),
-                    BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Slider"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = Data.Name, ZIndex = 2, BackgroundTransparency = 1,
+                    Size = UDim2New(0, 0, 0, 15), BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Text"]:AddToTheme({TextColor3 = "Text"})
                 Items["RealSlider"] = Instances:Create("TextButton", {
-                    Parent = Items["Slider"].Instance, Text = "", AutoButtonColor = false, Name = "\0",
-                    AnchorPoint = Vector2New(0, 1), Position = UDim2New(0, 0, 1, 0), BorderColor3 = FromRGB(0, 0, 0),
-                    Size = UDim2New(1, 0, 0, 12), ZIndex = 2, BorderSizePixel = 0, BackgroundColor3 = FromRGB(40, 38, 49), ClipsDescendants = true
+                    Parent = Items["Slider"].Instance, Text = "", AutoButtonColor = false, Name = "\0", AnchorPoint = Vector2New(0, 1),
+                    Position = UDim2New(0, 0, 1, 0), BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(1, 0, 0, 12), ZIndex = 2,
+                    BorderSizePixel = 0, BackgroundColor3 = FromRGB(40, 38, 49), ClipsDescendants = true
                 })  Items["RealSlider"]:AddToTheme({BackgroundColor3 = "Element"})
                 Instances:Create("UICorner", { Parent = Items["RealSlider"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Instances:Create("UIGradient", {
@@ -609,14 +499,13 @@ local Library do
                     return RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, Library.Theme["Gradient"])}
                 end})
                 Items["Accent"] = Instances:Create("Frame", {
-                    Parent = Items["RealSlider"].Instance, Name = "\0", BorderColor3 = FromRGB(0, 0, 0),
-                    Size = UDim2New(0.3, 0, 1, 0), BorderSizePixel = 0, ZIndex = 2, BackgroundColor3 = FromRGB(0, 178, 255)
+                    Parent = Items["RealSlider"].Instance, Name = "\0", BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(0.3, 0, 1, 0),
+                    BorderSizePixel = 0, ZIndex = 2, BackgroundColor3 = FromRGB(0, 178, 255)
                 })  Items["Accent"]:AddToTheme({BackgroundColor3 = "Accent"})
                 Instances:Create("UICorner", { Parent = Items["Accent"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Items["Circle"] = Instances:Create("Frame", {
-                    Parent = Items["Accent"].Instance, Name = "\0", AnchorPoint = Vector2New(1, 0.5),
-                    Position = UDim2New(1, -3, 0.5, 0), BorderColor3 = FromRGB(0, 0, 0), ZIndex = 2,
-                    Size = UDim2New(0, 8, 0, 8), BorderSizePixel = 0, BackgroundColor3 = FromRGB(40, 38, 49)
+                    Parent = Items["Accent"].Instance, Name = "\0", AnchorPoint = Vector2New(1, 0.5), Position = UDim2New(1, -3, 0.5, 0),
+                    BorderColor3 = FromRGB(0, 0, 0), ZIndex = 2, Size = UDim2New(0, 8, 0, 8), BorderSizePixel = 0, BackgroundColor3 = FromRGB(40, 38, 49)
                 })  Items["Circle"]:AddToTheme({BackgroundColor3 = "Element"})
                 Instances:Create("UICorner", { Parent = Items["Circle"].Instance, Name = "\0", CornerRadius = UDimNew(1, 0) })
                 Instances:Create("UIGradient", {
@@ -626,14 +515,12 @@ local Library do
                     return RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, Library.Theme["Gradient"])}
                 end})
                 Items["Value"] = Instances:Create("TextLabel", {
-                    Parent = Items["Slider"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), ZIndex = 2, BorderColor3 = FromRGB(0, 0, 0), Text = "20s",
-                    AnchorPoint = Vector2New(1, 0), Size = UDim2New(0, 0, 0, 15), BackgroundTransparency = 1,
-                    Position = UDim2New(1, -1, 0, 0), BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X,
-                    TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Slider"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    ZIndex = 2, BorderColor3 = FromRGB(0, 0, 0), Text = "20s", AnchorPoint = Vector2New(1, 0),
+                    Size = UDim2New(0, 0, 0, 15), BackgroundTransparency = 1, Position = UDim2New(1, -1, 0, 0),
+                    BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Value"]:AddToTheme({TextColor3 = "Text"})
             end
-
             function Slider:Get() return self.Value end
             function Slider:Set(Value)
                 self.Value = MathClamp(Library:Round(Value, Data.Decimals), Data.Min, Data.Max)
@@ -645,7 +532,6 @@ local Library do
                 if Data.Callback then Library:SafeCall(Data.Callback, self.Value) end
             end
             function Slider:SetVisibility(Bool) Items["Slider"].Instance.Visible = Bool end
-
             local InputChanged
             Items["RealSlider"]:Connect("InputBegan", function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
@@ -656,8 +542,7 @@ local Library do
                     if InputChanged then return end
                     InputChanged = Input.Changed:Connect(function()
                         if Input.UserInputState == Enum.UserInputState.End then
-                            Slider.Sliding = false
-                            InputChanged:Disconnect() InputChanged = nil
+                            Slider.Sliding = false InputChanged:Disconnect() InputChanged = nil
                         end
                     end)
                 end
@@ -684,15 +569,14 @@ local Library do
                     ZIndex = 2, Size = UDim2New(1, 0, 0, 47), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Items["Text"] = Instances:Create("TextLabel", {
-                    Parent = Items["Dropdown"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), Text = Data.Name,
-                    BackgroundTransparency = 1, Size = UDim2New(0, 0, 0, 15), BorderSizePixel = 0,
-                    AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Dropdown"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = Data.Name, BackgroundTransparency = 1, Size = UDim2New(0, 0, 0, 15),
+                    BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Text"]:AddToTheme({TextColor3 = "Text"})
                 Items["RealDropdown"] = Instances:Create("TextButton", {
-                    Parent = Items["Dropdown"].Instance, Text = "", AutoButtonColor = false, Name = "\0",
-                    AnchorPoint = Vector2New(0, 1), Position = UDim2New(0, 0, 1, 0), BorderColor3 = FromRGB(0, 0, 0),
-                    Size = UDim2New(1, 0, 0, 25), ZIndex = 2, BorderSizePixel = 0, BackgroundColor3 = FromRGB(40, 38, 49)
+                    Parent = Items["Dropdown"].Instance, Text = "", AutoButtonColor = false, Name = "\0", AnchorPoint = Vector2New(0, 1),
+                    Position = UDim2New(0, 0, 1, 0), BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(1, 0, 0, 25),
+                    ZIndex = 2, BorderSizePixel = 0, BackgroundColor3 = FromRGB(40, 38, 49)
                 })  Items["RealDropdown"]:AddToTheme({BackgroundColor3 = "Element"})
                 Instances:Create("UICorner", { Parent = Items["RealDropdown"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Instances:Create("UIGradient", {
@@ -702,24 +586,20 @@ local Library do
                     return RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, Library.Theme["Gradient"])}
                 end})
                 Items["Value"] = Instances:Create("TextLabel", {
-                    Parent = Items["RealDropdown"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), Text = "--",
-                    ZIndex = 2, AnchorPoint = Vector2New(0, 0.5), Size = UDim2New(0, 0, 0, 15),
-                    BackgroundTransparency = 1, Position = UDim2New(0, 8, 0.5, 0), BorderSizePixel = 0,
-                    AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["RealDropdown"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = "--", ZIndex = 2, AnchorPoint = Vector2New(0, 0.5),
+                    Size = UDim2New(0, 0, 0, 15), BackgroundTransparency = 1, Position = UDim2New(0, 8, 0.5, 0),
+                    BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Value"]:AddToTheme({TextColor3 = "Text"})
                 Items["Icon"] = Instances:Create("ImageLabel", {
-                    Parent = Items["RealDropdown"].Instance, Name = "\0", ImageColor3 = FromRGB(0, 178, 255),
-                    BorderColor3 = FromRGB(0, 0, 0), AnchorPoint = Vector2New(1, 0.5),
-                    Image = "rbxassetid://128566166363342", BackgroundTransparency = 1, ZIndex = 2,
-                    Position = UDim2New(1, -6, 0.5, 0), Size = UDim2New(0, 16, 0, 16),
-                    BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["RealDropdown"].Instance, Name = "\0", ImageColor3 = FromRGB(0, 178, 255), BorderColor3 = FromRGB(0, 0, 0),
+                    AnchorPoint = Vector2New(1, 0.5), Image = "rbxassetid://128566166363342", BackgroundTransparency = 1, ZIndex = 2,
+                    Position = UDim2New(1, -6, 0.5, 0), Size = UDim2New(0, 16, 0, 16), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Icon"]:AddToTheme({ImageColor3 = "Accent"})
                 Items["OptionHolder"] = Instances:Create("TextButton", {
-                    Parent = Items["Dropdown"].Instance, Name = "\0", Visible = false, Active = false,
-                    BorderColor3 = FromRGB(0, 0, 0), Text = "", AutoButtonColor = false, Size = UDim2New(1, 0, 0, 15),
-                    Position = UDim2New(0, 0, 1, 6), Selectable = false, BorderSizePixel = 0,
-                    AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = FromRGB(26, 24, 31)
+                    Parent = Items["Dropdown"].Instance, Name = "\0", Visible = false, Active = false, BorderColor3 = FromRGB(0, 0, 0),
+                    Text = "", AutoButtonColor = false, Size = UDim2New(1, 0, 0, 15), Position = UDim2New(0, 0, 1, 6),
+                    Selectable = false, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = FromRGB(26, 24, 31)
                 })  Items["OptionHolder"]:AddToTheme({BackgroundColor3 = "Inline"})
                 Instances:Create("UICorner", { Parent = Items["OptionHolder"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Items["Search"] = Instances:Create("Frame", {
@@ -739,45 +619,33 @@ local Library do
                     Position = UDim2New(0, 6, 0.5, 0), Size = UDim2New(0, 16, 0, 16), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["SearchIcon"]:AddToTheme({ImageColor3 = "Image"})
                 Items["Input"] = Instances:Create("TextBox", {
-                    Parent = Items["Search"].Instance, Name = "\0", FontFace = Library.Font,
-                    AnchorPoint = Vector2New(0, 0.5), PlaceholderColor3 = FromRGB(185, 185, 185),
-                    PlaceholderText = "Search", TextSize = 16, Size = UDim2New(1, -40, 0, 15),
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), Text = "",
-                    BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
+                    Parent = Items["Search"].Instance, Name = "\0", FontFace = Library.Font, AnchorPoint = Vector2New(0, 0.5),
+                    PlaceholderColor3 = FromRGB(185, 185, 185), PlaceholderText = "Search", TextSize = 16,
+                    Size = UDim2New(1, -40, 0, 15), TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0),
+                    Text = "", BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
                     Position = UDim2New(0, 32, 0.5, 1), ClearTextOnFocus = false, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Input"]:AddToTheme({TextColor3 = "Text"})
                 Instances:Create("UIPadding", { Parent = Items["OptionHolder"].Instance, Name = "\0", PaddingBottom = UDimNew(0, 8) })
                 Items["Holder"] = Instances:Create("ScrollingFrame", {
-                    Parent = Items["OptionHolder"].Instance, Name = "\0", Active = true,
-                    AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0, CanvasSize = UDim2New(0, 0, 0, 0),
-                    ScrollBarImageColor3 = FromRGB(0, 178, 255), MidImage = "rbxassetid://123813291349824",
-                    BorderColor3 = FromRGB(0, 0, 0), ScrollBarThickness = 2, Size = UDim2New(1, -16, 0, 125),
-                    BackgroundTransparency = 1, Position = UDim2New(0, 8, 0, 48),
-                    BottomImage = "rbxassetid://123813291349824", TopImage = "rbxassetid://123813291349824",
-                    BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["OptionHolder"].Instance, Name = "\0", Active = true, AutomaticCanvasSize = Enum.AutomaticSize.Y,
+                    BorderSizePixel = 0, CanvasSize = UDim2New(0, 0, 0, 0), ScrollBarImageColor3 = FromRGB(0, 178, 255),
+                    MidImage = "rbxassetid://123813291349824", BorderColor3 = FromRGB(0, 0, 0), ScrollBarThickness = 2,
+                    Size = UDim2New(1, -16, 0, 125), BackgroundTransparency = 1, Position = UDim2New(0, 8, 0, 48),
+                    BottomImage = "rbxassetid://123813291349824", TopImage = "rbxassetid://123813291349824", BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Holder"]:AddToTheme({ScrollBarImageColor3 = "Accent"})
-                Instances:Create("UIListLayout", {
-                    Parent = Items["Holder"].Instance, Name = "\0", Padding = UDimNew(0, 4), SortOrder = Enum.SortOrder.LayoutOrder
-                })
+                Instances:Create("UIListLayout", { Parent = Items["Holder"].Instance, Name = "\0", Padding = UDimNew(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
             end
-
             function Dropdown:Get() return self.Value end
-            local Debounce = false
-            local RenderStepped
-
+            local Debounce = false local RenderStepped
             function Dropdown:SetOpen(Bool)
                 if Debounce then return end
-                self.IsOpen = Bool
-                Debounce = true
+                self.IsOpen = Bool Debounce = true
                 Items["OptionHolder"].Instance.Visible = self.IsOpen
                 Items["OptionHolder"].Instance.Parent = self.IsOpen and Library.Holder.Instance or Library.UnusedHolder.Instance
                 if self.IsOpen then
                     Items["Icon"]:Tween(nil, {Rotation = 90})
                     RenderStepped = RunService.RenderStepped:Connect(function()
-                        Items["OptionHolder"].Instance.Position = UDim2New(
-                            0, Items["RealDropdown"].Instance.AbsolutePosition.X,
-                            0, Items["RealDropdown"].Instance.AbsolutePosition.Y + Items["RealDropdown"].Instance.AbsoluteSize.Y + 5
-                        )
+                        Items["OptionHolder"].Instance.Position = UDim2New(0, Items["RealDropdown"].Instance.AbsolutePosition.X, 0, Items["RealDropdown"].Instance.AbsolutePosition.Y + Items["RealDropdown"].Instance.AbsoluteSize.Y + 5)
                         Items["OptionHolder"].Instance.Size = UDim2New(0, Items["RealDropdown"].Instance.AbsoluteSize.X, 0, 0)
                     end)
                     for Index, Value in Library.OpenFrames do
@@ -807,45 +675,35 @@ local Library do
                 end
                 Library:Connect(NewTween.Tween.Completed, function() Debounce = false end)
             end
-
             function Dropdown:Set(Option)
                 if Data.Multi then
                     if type(Option) ~= "table" then return end
-                    self.Value = Option
-                    Library.Flags[self.Flag] = Option
+                    self.Value = Option Library.Flags[self.Flag] = Option
                     for Index, Value in Option do
                         local OptionData = self.Options[Value]
                         if not OptionData then continue end
-                        OptionData.Selected = true
-                        OptionData:Toggle("Active")
+                        OptionData.Selected = true OptionData:Toggle("Active")
                     end
                     local TextFormat = #self.Value == 0 and "--" or TableConcat(self.Value, ", ")
                     Items["Value"].Instance.Text = TextFormat
                 else
                     if not self.Options[Option] then return end
                     local OptionData = self.Options[Option]
-                    self.Value = OptionData.Name
-                    Library.Flags[self.Flag] = OptionData.Name
+                    self.Value = OptionData.Name Library.Flags[self.Flag] = OptionData.Name
                     for Index, Value in self.Options do
-                        if Value ~= OptionData then
-                            Value.Selected = false
-                            Value:Toggle("Inactive")
-                        else
-                            Value.Selected = true
-                            Value:Toggle("Active")
-                        end
+                        if Value ~= OptionData then Value.Selected = false Value:Toggle("Inactive")
+                        else Value.Selected = true Value:Toggle("Active") end
                     end
                     Items["Value"].Instance.Text = OptionData.Name
                 end
                 if Data.Callback then Library:SafeCall(Data.Callback, self.Value) end
             end
-
             function Dropdown:Add(Option)
                 local OptionButton = Instances:Create("TextButton", {
-                    Parent = Items["Holder"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), Text = Option,
-                    AutoButtonColor = false, BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
-                    Size = UDim2New(1, 0, 0, 20), BorderSizePixel = 0, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Holder"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = Option, AutoButtonColor = false, BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2New(1, 0, 0, 20), BorderSizePixel = 0,
+                    TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  OptionButton:AddToTheme({TextColor3 = "Text"})
                 local OptionData = { Name = Option, Selected = false, Button = OptionButton }
                 function OptionData:Toggle(Status)
@@ -869,23 +727,15 @@ local Library do
                         Library.Flags[Dropdown.Flag] = Dropdown.Value
                     else
                         if self.Selected then
-                            Dropdown.Value = self.Name
-                            Library.Flags[Dropdown.Flag] = self.Name
+                            Dropdown.Value = self.Name Library.Flags[Dropdown.Flag] = self.Name
                             for Index, Value in Dropdown.Options do
-                                if Value ~= OptionData then
-                                    Value.Selected = false
-                                    Value:Toggle("Inactive")
-                                else
-                                    Value.Selected = true
-                                    Value:Toggle("Active")
-                                end
+                                if Value ~= OptionData then Value.Selected = false Value:Toggle("Inactive")
+                                else Value.Selected = true Value:Toggle("Active") end
                             end
                             Items["Value"].Instance.Text = self.Name
                         else
-                            Dropdown.Value = nil
-                            Library.Flags[Dropdown.Flag] = nil
-                            self.Selected = false
-                            self:Toggle("Inactive")
+                            Dropdown.Value = nil Library.Flags[Dropdown.Flag] = nil
+                            self.Selected = false self:Toggle("Inactive")
                             Items["Value"].Instance.Text = "--"
                         end
                     end
@@ -896,19 +746,14 @@ local Library do
                 Dropdown.Options[OptionData.Name] = OptionData
                 return OptionData
             end
-
             function Dropdown:Remove(Option)
-                if self.Options[Option] then
-                    self.Options[Option].Button:Clean()
-                    self.Options[Option] = nil
-                end
+                if self.Options[Option] then self.Options[Option].Button:Clean() self.Options[Option] = nil end
             end
             function Dropdown:SetVisibility(Bool) Items["Dropdown"].Instance.Visible = Bool end
             function Dropdown:Refresh(List)
                 for Index, Value in self.Options do self:Remove(Value.Name) end
                 for Index, Value in List do self:Add(Value) end
             end
-
             local SearchStepped
             Items["Input"]:Connect("Focused", function()
                 Items["SearchIcon"]:ChangeItemTheme({ImageColor3 = "Accent"})
@@ -916,8 +761,7 @@ local Library do
                 SearchStepped = RunService.RenderStepped:Connect(function()
                     for Index, Value in Dropdown.Options do
                         if Items["Input"].Instance.Text ~= "" then
-                            if StringFind(StringLower(Value.Name), StringLower(Items["Input"].Instance.Text)) then
-                                Value.Button.Instance.Visible = true
+                            if StringFind(StringLower(Value.Name), StringLower(Items["Input"].Instance.Text)) then Value.Button.Instance.Visible = true
                             else Value.Button.Instance.Visible = false end
                         else Value.Button.Instance.Visible = true end
                     end
@@ -943,18 +787,13 @@ local Library do
         end
 
         Components.Colorpicker = function(self, Data)
-            local Colorpicker = {
-                Flag = Data.Flag, IsOpen = false,
-                Hue = 0, Saturation = 0, Value = 0,
-                Color = FromRGB(255, 255, 255), HexValue = "#ffffff", LastColor = nil, Alpha = 0
-            }
+            local Colorpicker = { Flag = Data.Flag, IsOpen = false, Hue = 0, Saturation = 0, Value = 0, Color = FromRGB(255, 255, 255), HexValue = "#ffffff", LastColor = nil, Alpha = 0 }
             local AnimationSpeed, AnimationSpeedItems, AnimationDropdown, AnimationDropdonItems, CurrentAnimation, UpdateSync
             local Items = { } do
                 Items["ColorpickerButton"] = Instances:Create("TextButton", {
-                    Parent = Data.Parent.Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(0, 0, 0), BorderColor3 = FromRGB(0, 0, 0), Text = "",
-                    AutoButtonColor = false, Size = UDim2New(0, 22, 0, 18), BorderSizePixel = 0,
-                    TextSize = 14, ZIndex = 2, BackgroundColor3 = FromRGB(255, 124, 155)
+                    Parent = Data.Parent.Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(0, 0, 0),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = "", AutoButtonColor = false, Size = UDim2New(0, 22, 0, 18),
+                    BorderSizePixel = 0, TextSize = 14, ZIndex = 2, BackgroundColor3 = FromRGB(255, 124, 155)
                 })
                 Instances:Create("UICorner", { Parent = Items["ColorpickerButton"].Instance, Name = "\0", CornerRadius = UDimNew(0, 6) })
                 Instances:Create("UIGradient", {
@@ -971,30 +810,24 @@ local Library do
                 Items["ColorpickerWindow"]:MakeDraggable()
                 Instances:Create("UICorner", { Parent = Items["ColorpickerWindow"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Items["Alpha"] = Instances:Create("TextButton", {
-                    Parent = Items["ColorpickerWindow"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(0, 0, 0), BorderColor3 = FromRGB(0, 0, 0), Text = "",
-                    AutoButtonColor = false, AnchorPoint = Vector2New(0, 1), Position = UDim2New(0, 8, 1, -100),
-                    Size = UDim2New(1, -16, 0, 22), BorderSizePixel = 0, TextSize = 14, BackgroundColor3 = FromRGB(255, 124, 155)
+                    Parent = Items["ColorpickerWindow"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(0, 0, 0),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = "", AutoButtonColor = false, AnchorPoint = Vector2New(0, 1),
+                    Position = UDim2New(0, 8, 1, -100), Size = UDim2New(1, -16, 0, 22), BorderSizePixel = 0,
+                    TextSize = 14, BackgroundColor3 = FromRGB(255, 124, 155)
                 })
                 Instances:Create("UICorner", { Parent = Items["Alpha"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Items["Checkers"] = Instances:Create("ImageLabel", {
-                    Parent = Items["Alpha"].Instance, Name = "\0", ScaleType = Enum.ScaleType.Tile,
-                    BorderColor3 = FromRGB(0, 0, 0), TileSize = UDim2New(0, 6, 0, 6), Image = Library:GetImage("Checkers"),
-                    BackgroundTransparency = 1, Size = UDim2New(1, 0, 1, 0), ZIndex = 2, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Alpha"].Instance, Name = "\0", ScaleType = Enum.ScaleType.Tile, BorderColor3 = FromRGB(0, 0, 0),
+                    TileSize = UDim2New(0, 6, 0, 6), Image = Library:GetImage("Checkers"), BackgroundTransparency = 1,
+                    Size = UDim2New(1, 0, 1, 0), ZIndex = 2, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
-                Instances:Create("UIGradient", {
-                    Parent = Items["Checkers"].Instance, Name = "\0",
-                    Transparency = NumSequence{NumSequenceKeypoint(0, 1), NumSequenceKeypoint(0.37, 0.5), NumSequenceKeypoint(1, 0)}
-                })
+                Instances:Create("UIGradient", { Parent = Items["Checkers"].Instance, Name = "\0", Transparency = NumSequence{NumSequenceKeypoint(0, 1), NumSequenceKeypoint(0.37, 0.5), NumSequenceKeypoint(1, 0)} })
                 Instances:Create("UICorner", { Parent = Items["Checkers"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Items["AlphaDragger"] = Instances:Create("Frame", {
-                    Parent = Items["Alpha"].Instance, Name = "\0", Position = UDim2New(0, 8, 0, 0),
-                    BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(0, 2, 1, 0), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Alpha"].Instance, Name = "\0", Position = UDim2New(0, 8, 0, 0), BorderColor3 = FromRGB(0, 0, 0),
+                    Size = UDim2New(0, 2, 1, 0), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
-                Instances:Create("UIStroke", {
-                    Parent = Items["AlphaDragger"].Instance, Name = "\0",
-                    ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter
-                })
+                Instances:Create("UIStroke", { Parent = Items["AlphaDragger"].Instance, Name = "\0", ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter })
                 Items["Hue"] = Instances:Create("Frame", {
                     Parent = Items["ColorpickerWindow"].Instance, Name = "\0", AnchorPoint = Vector2New(0, 1),
                     Position = UDim2New(0, 8, 1, -135), BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(1, -16, 0, 22),
@@ -1002,57 +835,48 @@ local Library do
                 })
                 Instances:Create("UICorner", { Parent = Items["Hue"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Items["HueInline"] = Instances:Create("TextButton", {
-                    Parent = Items["Hue"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(0, 0, 0), BorderColor3 = FromRGB(0, 0, 0), Text = "",
-                    AutoButtonColor = false, Size = UDim2New(1, 0, 1, 0), BorderSizePixel = 0,
-                    TextSize = 14, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Hue"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(0, 0, 0),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = "", AutoButtonColor = false, Size = UDim2New(1, 0, 1, 0),
+                    BorderSizePixel = 0, TextSize = 14, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Instances:Create("UICorner", { Parent = Items["HueInline"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Instances:Create("UIGradient", {
                     Parent = Items["HueInline"].Instance, Name = "\0",
-                    Color = RGBSequence{
-                        RGBSequenceKeypoint(0, FromRGB(255, 0, 0)), RGBSequenceKeypoint(0.17, FromRGB(255, 255, 0)),
-                        RGBSequenceKeypoint(0.33, FromRGB(0, 255, 255)), RGBSequenceKeypoint(0.5, FromRGB(0, 255, 255)),
-                        RGBSequenceKeypoint(0.67, FromRGB(0, 0, 255)), RGBSequenceKeypoint(0.83, FromRGB(255, 0, 255)),
-                        RGBSequenceKeypoint(1, FromRGB(255, 0, 0))
-                    }, Rotation = 180
+                    Color = RGBSequence{ RGBSequenceKeypoint(0, FromRGB(255, 0, 0)), RGBSequenceKeypoint(0.17, FromRGB(255, 255, 0)), RGBSequenceKeypoint(0.33, FromRGB(0, 255, 255)), RGBSequenceKeypoint(0.5, FromRGB(0, 255, 255)), RGBSequenceKeypoint(0.67, FromRGB(0, 0, 255)), RGBSequenceKeypoint(0.83, FromRGB(255, 0, 255)), RGBSequenceKeypoint(1, FromRGB(255, 0, 0)) },
+                    Rotation = 180
                 })
                 Items["HueDragger"] = Instances:Create("Frame", {
-                    Parent = Items["HueInline"].Instance, Name = "\0", Position = UDim2New(0, 15, 0, 0),
-                    BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(0, 2, 1, 0), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["HueInline"].Instance, Name = "\0", Position = UDim2New(0, 15, 0, 0), BorderColor3 = FromRGB(0, 0, 0),
+                    Size = UDim2New(0, 2, 1, 0), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
-                Instances:Create("UIStroke", {
-                    Parent = Items["HueDragger"].Instance, Name = "\0",
-                    ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter
-                })
+                Instances:Create("UIStroke", { Parent = Items["HueDragger"].Instance, Name = "\0", ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter })
                 Items["Palette"] = Instances:Create("TextButton", {
-                    Parent = Items["ColorpickerWindow"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(0, 0, 0), BorderColor3 = FromRGB(0, 0, 0), Text = "",
-                    AutoButtonColor = false, Position = UDim2New(0, 8, 0, 8), Size = UDim2New(1, -16, 1, -175),
-                    BorderSizePixel = 0, TextSize = 14, BackgroundColor3 = FromRGB(255, 124, 155)
+                    Parent = Items["ColorpickerWindow"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(0, 0, 0),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = "", AutoButtonColor = false, Position = UDim2New(0, 8, 0, 8),
+                    Size = UDim2New(1, -16, 1, -175), BorderSizePixel = 0, TextSize = 14, BackgroundColor3 = FromRGB(255, 124, 155)
                 })
                 Instances:Create("UICorner", { Parent = Items["Palette"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Items["Saturation"] = Instances:Create("ImageLabel", {
                     Parent = Items["Palette"].Instance, Name = "\0", BorderColor3 = FromRGB(0, 0, 0),
-                    Image = Library:GetImage("Saturation"), BackgroundTransparency = 1,
-                    Size = UDim2New(1, 0, 1, 0), ZIndex = 4, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Image = Library:GetImage("Saturation"), BackgroundTransparency = 1, Size = UDim2New(1, 0, 1, 0),
+                    ZIndex = 4, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Instances:Create("UICorner", { Parent = Items["Saturation"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Items["Value"] = Instances:Create("ImageLabel", {
-                    Parent = Items["Palette"].Instance, Name = "\0", BorderColor3 = FromRGB(0, 0, 0),
-                    Size = UDim2New(1, 2, 1, 0), Image = Library:GetImage("Value"), BackgroundTransparency = 1,
-                    Position = UDim2New(0, -1, 0, 0), ZIndex = 4, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Palette"].Instance, Name = "\0", BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(1, 2, 1, 0),
+                    Image = Library:GetImage("Value"), BackgroundTransparency = 1, Position = UDim2New(0, -1, 0, 0),
+                    ZIndex = 4, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Instances:Create("UICorner", { Parent = Items["Value"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Items["PaletteDragger"] = Instances:Create("Frame", {
-                    Parent = Items["Palette"].Instance, Name = "\0", Position = UDim2New(0, 4, 0, 4),
-                    BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(0, 4, 0, 4), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Palette"].Instance, Name = "\0", Position = UDim2New(0, 4, 0, 4), BorderColor3 = FromRGB(0, 0, 0),
+                    Size = UDim2New(0, 4, 0, 4), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Instances:Create("UIStroke", { Parent = Items["PaletteDragger"].Instance, Name = "\0" })
                 Instances:Create("UICorner", { Parent = Items["PaletteDragger"].Instance, Name = "\0", CornerRadius = UDimNew(1, 0) })
                 Items["ColorpickerRightWindow"] = Instances:Create("Frame", {
-                    Parent = Library.UnusedHolder.Instance, Name = "\0", Position = UDim2New(0, 1208, 0, 473),
-                    BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(0, 65, 0, 70), BorderSizePixel = 0, BackgroundColor3 = FromRGB(15, 14, 18)
+                    Parent = Library.UnusedHolder.Instance, Name = "\0", Position = UDim2New(0, 1208, 0, 473), BorderColor3 = FromRGB(0, 0, 0),
+                    Size = UDim2New(0, 65, 0, 70), BorderSizePixel = 0, BackgroundColor3 = FromRGB(15, 14, 18)
                 })  Items["ColorpickerRightWindow"]:AddToTheme({BackgroundColor3 = "Background"})
                 Instances:Create("UICorner", { Parent = Items["ColorpickerRightWindow"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 for _, BtnData in { {"Copy", 5}, {"Paste", 25}, {"Sync", 45} } do
@@ -1064,7 +888,6 @@ local Library do
                     })  Items[BtnData[1]]:AddToTheme({TextColor3 = "Text"})
                 end
             end
-
             local OldColor, OldAlpha = Colorpicker.Color, Colorpicker.Alpha
             do
                 AnimationSpeed, AnimationSpeedItems = Components:Slider({
@@ -1076,8 +899,7 @@ local Library do
                 AnimationSpeedItems["Slider"].Instance.Size = UDim2New(1, -16, 0, 33)
                 AnimationDropdown, AnimationDropdonItems = Components:Dropdown({
                     Name = "Animation", Parent = Items["ColorpickerWindow"], Flag = Colorpicker.Flag .. "_Animation",
-                    Debounce = true, Multi = false, MaxSize = 70,
-                    Items = {"Rainbow", "Fade", "Fade Alpha"},
+                    Debounce = true, Multi = false, MaxSize = 70, Items = {"Rainbow", "Fade", "Fade Alpha"},
                     Callback = function(Value)
                         CurrentAnimation = Value
                         if Value == "Rainbow" then
@@ -1118,7 +940,6 @@ local Library do
                 AnimationDropdonItems["Dropdown"].Instance.Position = UDim2New(0, 8, 1, -47)
                 AnimationDropdonItems["Dropdown"].Instance.Size = UDim2New(1, -16, 0, 47)
             end
-
             local IsOpen2
             local SetOpen2 = function(Bool)
                 IsOpen2 = Bool
@@ -1126,10 +947,7 @@ local Library do
                     Colorpicker:SetOpen(false)
                     Items["ColorpickerRightWindow"].Instance.Visible = true
                     Items["ColorpickerRightWindow"].Instance.Parent = Library.Holder.Instance
-                    Items["ColorpickerRightWindow"].Instance.Position = UDim2New(
-                        0, Items["ColorpickerButton"].Instance.AbsolutePosition.X,
-                        0, Items["ColorpickerButton"].Instance.AbsolutePosition.Y + 25
-                    )
+                    Items["ColorpickerRightWindow"].Instance.Position = UDim2New(0, Items["ColorpickerButton"].Instance.AbsolutePosition.X, 0, Items["ColorpickerButton"].Instance.AbsolutePosition.Y + 25)
                 else
                     Items["ColorpickerRightWindow"].Instance.Visible = false
                     Items["ColorpickerRightWindow"].Instance.Parent = Library.UnusedHolder.Instance
@@ -1139,17 +957,14 @@ local Library do
             Items["Copy"]:Connect("MouseButton1Down", function() Library.CopiedColor = Colorpicker.Color SetOpen2(false) end)
             Items["Paste"]:Connect("MouseButton1Down", function()
                 if not Library.CopiedColor then return end
-                Colorpicker:Set(Library.CopiedColor, Colorpicker.Alpha)
-                SetOpen2(false)
+                Colorpicker:Set(Library.CopiedColor, Colorpicker.Alpha) SetOpen2(false)
             end)
-
             local Stash, IsSyncToggled = { }, false
             Items["Sync"]:Connect("MouseButton1Down", function()
                 IsSyncToggled = not IsSyncToggled
                 if IsSyncToggled then
                     for Index, Value in Library.Colorpickers do
-                        Stash[Value] = Value.Color
-                        Value:Set(Colorpicker.Color)
+                        Stash[Value] = Value.Color Value:Set(Colorpicker.Color)
                     end
                 else
                     for Index, Value in Library.Colorpickers do
@@ -1159,12 +974,10 @@ local Library do
                 Items["Sync"].Instance.Text = IsSyncToggled and "Unsync" or "Sync"
                 SetOpen2(false)
             end)
-
             local Debounce = false
             local SlidingPalette, PaletteChanged = false, nil
             local SlidingHue, HueChanged = false, nil
             local SlidingAlpha, AlphaChanged = false, nil
-
             UpdateSync = function(Bool)
                 if IsSyncToggled and Bool then
                     for Index, Value in Library.Colorpickers do
@@ -1174,18 +987,13 @@ local Library do
                     end
                 end
             end
-
             function Colorpicker:SetOpen(Bool)
                 if Debounce then return end
-                self.IsOpen = Bool
-                Debounce = true
+                self.IsOpen = Bool Debounce = true
                 Items["ColorpickerWindow"].Instance.Parent = Bool and Library.Holder.Instance or Library.UnusedHolder.Instance
                 Items["ColorpickerWindow"].Instance.Visible = Bool
                 if self.IsOpen then
-                    Items["ColorpickerWindow"].Instance.Position = UDim2New(
-                        0, Items["ColorpickerButton"].Instance.AbsolutePosition.X,
-                        0, Items["ColorpickerButton"].Instance.AbsolutePosition.Y + 25
-                    )
+                    Items["ColorpickerWindow"].Instance.Position = UDim2New(0, Items["ColorpickerButton"].Instance.AbsolutePosition.X, 0, Items["ColorpickerButton"].Instance.AbsolutePosition.Y + 25)
                     for Index, Value in Library.OpenFrames do
                         if Value ~= self then Value:SetOpen(false) end
                     end
@@ -1206,7 +1014,6 @@ local Library do
                 end
                 Library:Connect(NewTween.Tween.Completed, function() Debounce = false end)
             end
-
             function Colorpicker:Update(IsFromAlpha, UpdateSyncc)
                 local Hue, Saturation, Value = self.Hue, self.Saturation, self.Value
                 self.Color = FromHSV(Hue, Saturation, Value)
@@ -1218,20 +1025,16 @@ local Library do
                 if not IsFromAlpha then Items["Alpha"]:Tween(nil, {BackgroundColor3 = self.Color}) end
                 if Data.Callback then Library:SafeCall(Data.Callback, self.Color, self.Alpha) end
             end
-
             function Colorpicker:SlidePalette(Input)
                 if not Input or not SlidingPalette then return end
                 local ValueX = MathClamp(1 - (Input.Position.X - Items["Palette"].Instance.AbsolutePosition.X) / Items["Palette"].Instance.AbsoluteSize.X, 0, 1)
                 local ValueY = MathClamp(1 - (Input.Position.Y - Items["Palette"].Instance.AbsolutePosition.Y) / Items["Palette"].Instance.AbsoluteSize.Y, 0, 1)
-                self.Saturation = ValueX
-                self.Value = ValueY
+                self.Saturation = ValueX self.Value = ValueY
                 local SlideX = MathClamp((Input.Position.X - Items["Palette"].Instance.AbsolutePosition.X) / Items["Palette"].Instance.AbsoluteSize.X, 0, 0.99)
                 local SlideY = MathClamp((Input.Position.Y - Items["Palette"].Instance.AbsolutePosition.Y) / Items["Palette"].Instance.AbsoluteSize.Y, 0, 0.99)
                 Items["PaletteDragger"]:Tween(TweenInfo.new(Library.Tween.Time, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Position = UDim2New(SlideX, 0, SlideY, 0)})
-                self:Update(false, true)
-                Colorpicker.LastColor = self.Color
+                self:Update(false, true) Colorpicker.LastColor = self.Color
             end
-
             function Colorpicker:SlideHue(Input)
                 if not Input or not SlidingHue then return end
                 local ValueX = MathClamp(1 - (Input.Position.X - Items["Hue"].Instance.AbsolutePosition.X) / Items["Hue"].Instance.AbsoluteSize.X, 0, 1)
@@ -1240,7 +1043,6 @@ local Library do
                 Items["HueDragger"]:Tween(TweenInfo.new(Library.Tween.Time, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Position = UDim2New(SlideX, 0, 0, 0)})
                 self:Update(false, true)
             end
-
             function Colorpicker:SlideAlpha(Input)
                 if not Input or not SlidingAlpha then return end
                 local ValueX = MathClamp(1 - (Input.Position.X - Items["Alpha"].Instance.AbsolutePosition.X) / Items["Alpha"].Instance.AbsoluteSize.X, 0, 1)
@@ -1249,7 +1051,6 @@ local Library do
                 Items["AlphaDragger"]:Tween(TweenInfo.new(Library.Tween.Time, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Position = UDim2New(SlideX, 0, 0, 0)})
                 self:Update(true, true)
             end
-
             local IsFirstTime = false
             function Colorpicker:Set(Color, Alpha)
                 if type(Color) == "table" then Color = FromRGB(Color[1], Color[2], Color[3])
@@ -1266,48 +1067,34 @@ local Library do
                 self:Update(false, true)
                 if not IsFirstTime then Colorpicker.LastColor = Colorpicker.Color end
             end
-
             Items["ColorpickerButton"]:Connect("MouseButton1Down", function() Colorpicker:SetOpen(not Colorpicker.IsOpen) end)
             Items["Palette"]:Connect("InputBegan", function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-                    SlidingPalette = true
-                    Colorpicker:SlidePalette(Input)
+                    SlidingPalette = true Colorpicker:SlidePalette(Input)
                     if PaletteChanged then return end
                     PaletteChanged = Input.Changed:Connect(function()
-                        if Input.UserInputState == Enum.UserInputState.End then
-                            SlidingPalette = false
-                            PaletteChanged:Disconnect() PaletteChanged = nil
-                        end
+                        if Input.UserInputState == Enum.UserInputState.End then SlidingPalette = false PaletteChanged:Disconnect() PaletteChanged = nil end
                     end)
                 end
             end)
             Items["HueInline"]:Connect("InputBegan", function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-                    SlidingHue = true
-                    Colorpicker:SlideHue(Input)
+                    SlidingHue = true Colorpicker:SlideHue(Input)
                     if HueChanged then return end
                     HueChanged = Input.Changed:Connect(function()
-                        if Input.UserInputState == Enum.UserInputState.End then
-                            SlidingHue = false
-                            HueChanged:Disconnect() HueChanged = nil
-                        end
+                        if Input.UserInputState == Enum.UserInputState.End then SlidingHue = false HueChanged:Disconnect() HueChanged = nil end
                     end)
                 end
             end)
             Items["Alpha"]:Connect("InputBegan", function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-                    SlidingAlpha = true
-                    Colorpicker:SlideAlpha(Input)
+                    SlidingAlpha = true Colorpicker:SlideAlpha(Input)
                     if AlphaChanged then return end
                     AlphaChanged = Input.Changed:Connect(function()
-                        if Input.UserInputState == Enum.UserInputState.End then
-                            SlidingAlpha = false
-                            AlphaChanged:Disconnect() AlphaChanged = nil
-                        end
+                        if Input.UserInputState == Enum.UserInputState.End then SlidingAlpha = false AlphaChanged:Disconnect() AlphaChanged = nil end
                     end)
                 end
             end)
-
             Library:Connect(UserInputService.InputChanged, function(Input)
                 if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
                     if SlidingPalette then Colorpicker:SlidePalette(Input) end
@@ -1322,7 +1109,6 @@ local Library do
                     Colorpicker:SetOpen(false)
                 end
             end)
-
             if Data.Default then Colorpicker:Set(Data.Default, Data.Alpha) end
             Library.Colorpickers[Colorpicker] = Colorpicker
             Library.SetFlags[Colorpicker.Flag] = function(Value, Alpha) Colorpicker:Set(Value, Alpha) end
@@ -1331,45 +1117,37 @@ local Library do
         end
 
         Components.Keybind = function(self, Data)
-            local Keybind = {
-                IsOpen = false, Key = "", Value = "", Flag = Data.Flag, Mode = "",
-                IsToggled = false, Picking = false
-            }
+            local Keybind = { IsOpen = false, Key = "", Value = "", Flag = Data.Flag, Mode = "", IsToggled = false, Picking = false }
             local Items = { } do
                 Items["KeyButton"] = Instances:Create("TextButton", {
-                    Parent = Data.Parent.Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), TextTransparency = 0.5, Text = "RightShift",
-                    AutoButtonColor = false, Size = UDim2New(0, 0, 0, 18), BackgroundTransparency = 1,
-                    BorderSizePixel = 0, BorderColor3 = FromRGB(0, 0, 0), AutomaticSize = Enum.AutomaticSize.X,
-                    TextSize = 16, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Data.Parent.Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    TextTransparency = 0.5, Text = "RightShift", AutoButtonColor = false, Size = UDim2New(0, 0, 0, 18),
+                    BackgroundTransparency = 1, BorderSizePixel = 0, BorderColor3 = FromRGB(0, 0, 0),
+                    AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["KeyButton"]:AddToTheme({TextColor3 = "Text"})
                 Items["KeybindWindow"] = Instances:Create("Frame", {
-                    Parent = Library.UnusedHolder.Instance, Name = "\0", Position = UDim2New(0, 11, 0, 359),
-                    BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(0, 65, 0, 70), BorderSizePixel = 0, BackgroundColor3 = FromRGB(15, 14, 18)
+                    Parent = Library.UnusedHolder.Instance, Name = "\0", Position = UDim2New(0, 11, 0, 359), BorderColor3 = FromRGB(0, 0, 0),
+                    Size = UDim2New(0, 65, 0, 70), BorderSizePixel = 0, BackgroundColor3 = FromRGB(15, 14, 18)
                 })  Items["KeybindWindow"]:AddToTheme({BackgroundColor3 = "Inline"})
                 Instances:Create("UICorner", { Parent = Items["KeybindWindow"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 for _, BtnData in { {"Toggle", 5, FromRGB(0, 178, 255)}, {"Hold", 25, FromRGB(255, 255, 255)}, {"Always", 45, FromRGB(255, 255, 255)} } do
                     Items[BtnData[1]] = Instances:Create("TextButton", {
-                        Parent = Items["KeybindWindow"].Instance, Name = "\0", FontFace = Library.Font,
-                        TextColor3 = BtnData[3], BorderColor3 = FromRGB(0, 0, 0), Text = BtnData[1],
-                        AutoButtonColor = false, BackgroundTransparency = 1, Position = UDim2New(0, 0, 0, BtnData[2]),
-                        Size = UDim2New(1, 0, 0, 20), BorderSizePixel = 0, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
+                        Parent = Items["KeybindWindow"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = BtnData[3],
+                        BorderColor3 = FromRGB(0, 0, 0), Text = BtnData[1], AutoButtonColor = false, BackgroundTransparency = 1,
+                        Position = UDim2New(0, 0, 0, BtnData[2]), Size = UDim2New(1, 0, 0, 20), BorderSizePixel = 0,
+                        TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
                     })  Items[BtnData[1]]:AddToTheme({TextColor3 = "Text"})
                 end
             end
-
             local Modes = { ["Toggle"] = Items["Toggle"], ["Hold"] = Items["Hold"], ["Always"] = Items["Always"] }
             local Update = function() end
-
             function Keybind:Get() return self.Toggled, self.Key, self.Mode end
             function Keybind:SetMode(Mode)
                 for Index, Value in Modes do
                     if Index == Mode then
-                        Value:ChangeItemTheme({TextColor3 = "Accent"})
-                        Value:Tween(nil, {TextColor3 = Library.Theme.Accent})
+                        Value:ChangeItemTheme({TextColor3 = "Accent"}) Value:Tween(nil, {TextColor3 = Library.Theme.Accent})
                     else
-                        Value:ChangeItemTheme({TextColor3 = "Text"})
-                        Value:Tween(nil, {TextColor3 = Library.Theme.Text})
+                        Value:ChangeItemTheme({TextColor3 = "Text"}) Value:Tween(nil, {TextColor3 = Library.Theme.Text})
                     end
                 end
                 Library.Flags[Keybind.Flag] = { Mode = Keybind.Mode, Key = Keybind.Key, Toggled = Keybind.Toggled }
@@ -1400,8 +1178,7 @@ local Library do
                     if Data.Callback then Library:SafeCall(Data.Callback, Keybind.Toggled) end
                     Update()
                 elseif TableFind({"Toggle", "Hold", "Always"}, Key) then
-                    Keybind.Mode = Key
-                    Keybind:SetMode(Keybind.Mode)
+                    Keybind.Mode = Key Keybind:SetMode(Keybind.Mode)
                     if Data.Callback then Library:SafeCall(Data.Callback, Keybind.Toggled) end
                     Update()
                 end
@@ -1412,10 +1189,7 @@ local Library do
                 if self.IsOpen then
                     Items["KeybindWindow"].Instance.Visible = true
                     Items["KeybindWindow"].Instance.Parent = Library.Holder.Instance
-                    Items["KeybindWindow"].Instance.Position = UDim2New(
-                        0, Items["KeyButton"].Instance.AbsolutePosition.X,
-                        0, Items["KeyButton"].Instance.AbsolutePosition.Y + Items["KeyButton"].Instance.AbsoluteSize.Y + 5
-                    )
+                    Items["KeybindWindow"].Instance.Position = UDim2New(0, Items["KeyButton"].Instance.AbsolutePosition.X, 0, Items["KeyButton"].Instance.AbsolutePosition.Y + Items["KeyButton"].Instance.AbsoluteSize.Y + 5)
                 else
                     Items["KeybindWindow"].Instance.Visible = false
                     Items["KeybindWindow"].Instance.Parent = Library.UnusedHolder.Instance
@@ -1430,16 +1204,14 @@ local Library do
                 Update()
             end
             Items["KeyButton"]:Connect("MouseButton1Click", function()
-                Keybind.Picking = true
-                Items["KeyButton"].Instance.Text = "."
+                Keybind.Picking = true Items["KeyButton"].Instance.Text = "."
                 Library:Thread(function()
                     local Count = 1
                     while true do
                         if not Keybind.Picking then break end
                         if Count == 4 then Count = 1 end
                         Items["KeyButton"].Instance.Text = Count == 1 and "." or Count == 2 and ".." or Count == 3 and "..."
-                        Count += 1
-                        task.wait(0.5)
+                        Count += 1 task.wait(0.5)
                     end
                 end)
                 local InputBegan
@@ -1493,15 +1265,13 @@ local Library do
                     ZIndex = 2, Size = UDim2New(1, 0, 0, 47), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Items["Text"] = Instances:Create("TextLabel", {
-                    Parent = Items["Textbox"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), ZIndex = 2, Text = Data.Name,
-                    BackgroundTransparency = 1, Size = UDim2New(0, 0, 0, 15), BorderSizePixel = 0,
-                    AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Textbox"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    BorderColor3 = FromRGB(0, 0, 0), ZIndex = 2, Text = Data.Name, BackgroundTransparency = 1,
+                    Size = UDim2New(0, 0, 0, 15), BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Text"]:AddToTheme({TextColor3 = "Text"})
                 Items["Background"] = Instances:Create("Frame", {
-                    Parent = Items["Textbox"].Instance, Name = "\0", AnchorPoint = Vector2New(0, 1),
-                    Position = UDim2New(0, 0, 1, 0), BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(1, 0, 0, 25),
-                    ZIndex = 2, BorderSizePixel = 0, BackgroundColor3 = FromRGB(40, 38, 49)
+                    Parent = Items["Textbox"].Instance, Name = "\0", AnchorPoint = Vector2New(0, 1), Position = UDim2New(0, 0, 1, 0),
+                    BorderColor3 = FromRGB(0, 0, 0), Size = UDim2New(1, 0, 0, 25), ZIndex = 2, BorderSizePixel = 0, BackgroundColor3 = FromRGB(40, 38, 49)
                 })  Items["Background"]:AddToTheme({BackgroundColor3 = "Element"})
                 Instances:Create("UICorner", { Parent = Items["Background"].Instance, Name = "\0", CornerRadius = UDimNew(0, 5) })
                 Instances:Create("UIGradient", {
@@ -1511,12 +1281,11 @@ local Library do
                     return RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, Library.Theme["Gradient"])}
                 end})
                 Items["Input"] = Instances:Create("TextBox", {
-                    Parent = Items["Background"].Instance, Name = "\0", FontFace = Library.Font,
-                    AnchorPoint = Vector2New(0, 0.5), PlaceholderColor3 = FromRGB(185, 185, 185),
-                    PlaceholderText = Data.Placeholder, TextSize = 16, Size = UDim2New(1, -16, 0, 15),
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), Text = "",
-                    BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
-                    ZIndex = 2, Position = UDim2New(0, 8, 0.5, 0), ClearTextOnFocus = false, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Background"].Instance, Name = "\0", FontFace = Library.Font, AnchorPoint = Vector2New(0, 0.5),
+                    PlaceholderColor3 = FromRGB(185, 185, 185), PlaceholderText = Data.Placeholder, TextSize = 16,
+                    Size = UDim2New(1, -16, 0, 15), TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0),
+                    Text = "", BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2,
+                    Position = UDim2New(0, 8, 0.5, 0), ClearTextOnFocus = false, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Input"]:AddToTheme({TextColor3 = "Text"})
             end
             function Textbox:Get() return self.Value end
@@ -1525,9 +1294,7 @@ local Library do
                 if Data.Numeric then
                     if (not tonumber(Value)) and StringLen(tostring(Value)) > 0 then Value = self.Value end
                 end
-                self.Value = Value
-                Items["Input"].Instance.Text = Value
-                Library.Flags[self.Flag] = Value
+                self.Value = Value Items["Input"].Instance.Text = Value Library.Flags[self.Flag] = Value
                 if Data.Callback then Library:SafeCall(Data.Callback, Value) end
             end
             if Data.Finished then
@@ -1549,8 +1316,7 @@ local Library do
             local Items = { } do
                 Items["Searchbox"] = Instances:Create("Frame", {
                     Parent = Data.Parent.Instance, Name = "\0", BackgroundTransparency = 1, Size = UDim2New(1, 0, 0, 15),
-                    BorderColor3 = FromRGB(0, 0, 0), BorderSizePixel = 0, ZIndex = 2,
-                    AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = FromRGB(255, 255, 255)
+                    BorderColor3 = FromRGB(0, 0, 0), BorderSizePixel = 0, ZIndex = 2, AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = FromRGB(255, 255, 255)
                 })
                 Items["Searchbar"] = Instances:Create("Frame", {
                     Parent = Items["Searchbox"].Instance, Name = "\0", BorderColor3 = FromRGB(0, 0, 0),
@@ -1564,27 +1330,24 @@ local Library do
                     return RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, Library.Theme["Gradient"])}
                 end})
                 Items["SearchIcon"] = Instances:Create("ImageLabel", {
-                    Parent = Items["Searchbar"].Instance, Name = "\0", ImageTransparency = 0.5, BorderColor3 = FromRGB(0, 0, 0),
-                    ZIndex = 2, AnchorPoint = Vector2New(0, 0.5), Image = "rbxassetid://114830812626361",
-                    BackgroundTransparency = 1, Position = UDim2New(0, 6, 0.5, 0), Size = UDim2New(0, 16, 0, 16),
-                    BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Searchbar"].Instance, Name = "\0", ImageTransparency = 0.5, BorderColor3 = FromRGB(0, 0, 0), ZIndex = 2,
+                    AnchorPoint = Vector2New(0, 0.5), Image = "rbxassetid://114830812626361", BackgroundTransparency = 1,
+                    Position = UDim2New(0, 6, 0.5, 0), Size = UDim2New(0, 16, 0, 16), BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["SearchIcon"]:AddToTheme({ImageColor3 = "Image"})
                 Items["Input"] = Instances:Create("TextBox", {
-                    Parent = Items["Searchbar"].Instance, Name = "\0", FontFace = Library.Font,
-                    AnchorPoint = Vector2New(0, 0.5), PlaceholderColor3 = FromRGB(185, 185, 185), PlaceholderText = "Search",
-                    TextSize = 16, Size = UDim2New(1, -40, 0, 15), TextColor3 = FromRGB(255, 255, 255),
-                    BorderColor3 = FromRGB(0, 0, 0), Text = "", BackgroundTransparency = 1,
-                    TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2, Position = UDim2New(0, 32, 0.5, 1),
-                    ClearTextOnFocus = false, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Searchbar"].Instance, Name = "\0", FontFace = Library.Font, AnchorPoint = Vector2New(0, 0.5),
+                    PlaceholderColor3 = FromRGB(185, 185, 185), PlaceholderText = "Search", TextSize = 16,
+                    Size = UDim2New(1, -40, 0, 15), TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0),
+                    Text = "", BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2,
+                    Position = UDim2New(0, 32, 0.5, 1), ClearTextOnFocus = false, BorderSizePixel = 0, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Input"]:AddToTheme({TextColor3 = "Text"})
             end
             function Dropdown:Add(Option, Callback)
                 local Button = Instances:Create("TextButton", {
-                    Parent = Items["Searchbox"].Instance, Name = "\0", FontFace = Library.Font,
-                    TextColor3 = FromRGB(255, 255, 255), BorderColor3 = FromRGB(0, 0, 0), Text = Option,
-                    AutoButtonColor = false, BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
-                    Size = UDim2New(1, 0, 0, 24), Position = UDim2New(0, 8, 0, 36), BorderSizePixel = 0,
-                    TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
+                    Parent = Items["Searchbox"].Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+                    BorderColor3 = FromRGB(0, 0, 0), Text = Option, AutoButtonColor = false, BackgroundTransparency = 1,
+                    TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2New(1, 0, 0, 24), Position = UDim2New(0, 8, 0, 36),
+                    BorderSizePixel = 0, TextSize = 16, BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Button:AddToTheme({TextColor3 = "Text"})
                 Button:Connect("MouseButton1Down", function()
                     if Callback then Library:SafeCall(Callback, Option) end
@@ -1602,27 +1365,18 @@ local Library do
         end
     end
 
-    -- NOTIFICATION
     Components.Notification = function(self, Data)
         local Notification, Items = { }, { }
         Items["Notif"] = Instances:Create("Frame", {
-            Parent = Library.NotifHolder.Instance, Name = "\0", BackgroundTransparency = 1,
-            Size = UDim2New(0, 300, 0, 50), BorderColor3 = FromRGB(0, 0, 0), BorderSizePixel = 0,
-            AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = FromRGB(15, 14, 18)
+            Parent = Library.NotifHolder.Instance, Name = "\0", BackgroundTransparency = 1, Size = UDim2New(0, 300, 0, 50),
+            BorderColor3 = FromRGB(0, 0, 0), BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = FromRGB(15, 14, 18)
         })
         local Bg = Instances:Create("Frame", {
-            Parent = Items["Notif"].Instance, Name = "\0", Size = UDim2New(1, 0, 1, 0),
-            BackgroundColor3 = FromRGB(15, 14, 18), BorderSizePixel = 0
+            Parent = Items["Notif"].Instance, Name = "\0", Size = UDim2New(1, 0, 1, 0), BackgroundColor3 = FromRGB(15, 14, 18), BorderSizePixel = 0
         })  Bg:AddToTheme({BackgroundColor3 = "Background"})
         Instances:Create("UICorner", { Parent = Bg.Instance, Name = "\0", CornerRadius = UDimNew(0, 6) })
-        Instances:Create("UIPadding", {
-            Parent = Bg.Instance, Name = "\0",
-            PaddingTop = UDimNew(0, 8), PaddingBottom = UDimNew(0, 8),
-            PaddingLeft = UDimNew(0, 10), PaddingRight = UDimNew(0, 10)
-        })
-        Instances:Create("UIListLayout", {
-            Parent = Bg.Instance, Name = "\0", SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDimNew(0, 4)
-        })
+        Instances:Create("UIPadding", { Parent = Bg.Instance, Name = "\0", PaddingTop = UDimNew(0, 8), PaddingBottom = UDimNew(0, 8), PaddingLeft = UDimNew(0, 10), PaddingRight = UDimNew(0, 10) })
+        Instances:Create("UIListLayout", { Parent = Bg.Instance, Name = "\0", SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDimNew(0, 4) })
         local Title = Instances:Create("TextLabel", {
             Parent = Bg.Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
             Text = Data.Title or "Notification", BackgroundTransparency = 1, Size = UDim2New(1, 0, 0, 15),
@@ -1631,8 +1385,7 @@ local Library do
         local Content = Instances:Create("TextLabel", {
             Parent = Bg.Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
             Text = Data.Content or "", BackgroundTransparency = 1, Size = UDim2New(1, 0, 0, 15),
-            TextSize = 14, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
-            AutomaticSize = Enum.AutomaticSize.Y, BorderSizePixel = 0
+            TextSize = 14, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, AutomaticSize = Enum.AutomaticSize.Y, BorderSizePixel = 0
         })  Content:AddToTheme({TextColor3 = "Text"})
         task.delay(Data.Duration or 5, function()
             if Items["Notif"] and Items["Notif"].Instance then Items["Notif"]:Clean() end
@@ -1640,38 +1393,25 @@ local Library do
         return Notification, Items
     end
 
-    Library.Notify = function(self, Data)
-        return Components.Notification(self, Data)
-    end
+    Library.Notify = function(self, Data) return Components.Notification(self, Data) end
 
     -- PAGE
     Library.Page = function(self, Data)
         local Page = { Name = Data.Name, Sections = { }, Buttons = { } }
         setmetatable(Page, Library.Pages)
-
         Page.Button = Instances:Create("TextButton", {
-            Parent = Data.Parent.Instance, Name = "\0", FontFace = Library.Font,
-            TextColor3 = FromRGB(255, 255, 255), TextTransparency = 0.6, Text = Data.Name,
-            AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2New(1, 0, 0, 28),
-            BorderSizePixel = 0, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left,
+            Parent = Data.Parent.Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+            TextTransparency = 0.6, Text = Data.Name, AutoButtonColor = false, BackgroundTransparency = 1,
+            Size = UDim2New(1, 0, 0, 28), BorderSizePixel = 0, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left,
             ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
         })  Page.Button:AddToTheme({TextColor3 = "Text"})
-
         Page.Container = Instances:Create("ScrollingFrame", {
-            Parent = Data.Parent.Container.Instance, Name = "\0", Active = true,
-            AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2New(0, 0, 0, 0),
-            Size = UDim2New(1, 0, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
-            ScrollBarThickness = 2, ScrollBarImageColor3 = FromRGB(0, 255, 255),
-            Visible = false, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
+            Parent = Data.Parent.Container.Instance, Name = "\0", Active = true, AutomaticCanvasSize = Enum.AutomaticSize.Y,
+            CanvasSize = UDim2New(0, 0, 0, 0), Size = UDim2New(1, 0, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
+            ScrollBarThickness = 2, ScrollBarImageColor3 = FromRGB(0, 255, 255), Visible = false, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
         })  Page.Container:AddToTheme({ScrollBarImageColor3 = "Accent"})
-        Instances:Create("UIListLayout", {
-            Parent = Page.Container.Instance, Name = "\0", Padding = UDimNew(0, 10), SortOrder = Enum.SortOrder.LayoutOrder
-        })
-        Instances:Create("UIPadding", {
-            Parent = Page.Container.Instance, Name = "\0",
-            PaddingTop = UDimNew(0, 10), PaddingBottom = UDimNew(0, 10),
-            PaddingLeft = UDimNew(0, 10), PaddingRight = UDimNew(0, 10)
-        })
+        Instances:Create("UIListLayout", { Parent = Page.Container.Instance, Name = "\0", Padding = UDimNew(0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
+        Instances:Create("UIPadding", { Parent = Page.Container.Instance, Name = "\0", PaddingTop = UDimNew(0, 10), PaddingBottom = UDimNew(0, 10), PaddingLeft = UDimNew(0, 10), PaddingRight = UDimNew(0, 10) })
 
         function Page:Show()
             for _, Other in Data.Parent.Pages do
@@ -1686,6 +1426,9 @@ local Library do
         Page.Button:Connect("MouseButton1Down", function() Page:Show() end)
         function Page:Section(SectionData) return Library.Section(self, SectionData) end
 
+        -- ✅ АЛИАСЫ ДЛЯ PAGE
+        Page.CreateSection = Page.Section
+
         TableInsert(Data.Parent.Pages, Page)
         return Page
     end
@@ -1694,29 +1437,21 @@ local Library do
     Library.Section = function(self, Data)
         local Section = { Name = Data.Name, Controls = { } }
         setmetatable(Section, Library.Sections)
-
         Section.Container = Instances:Create("Frame", {
-            Parent = Data.Container.Instance, Name = "\0", BackgroundTransparency = 1,
-            Size = UDim2New(1, 0, 0, 30), AutomaticSize = Enum.AutomaticSize.Y,
-            BorderSizePixel = 0, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
+            Parent = Data.Container.Instance, Name = "\0", BackgroundTransparency = 1, Size = UDim2New(1, 0, 0, 30),
+            AutomaticSize = Enum.AutomaticSize.Y, BorderSizePixel = 0, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
         })
-        Instances:Create("UIListLayout", {
-            Parent = Section.Container.Instance, Name = "\0", Padding = UDimNew(0, 8), SortOrder = Enum.SortOrder.LayoutOrder
-        })
+        Instances:Create("UIListLayout", { Parent = Section.Container.Instance, Name = "\0", Padding = UDimNew(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
         Section.Title = Instances:Create("TextLabel", {
-            Parent = Section.Container.Instance, Name = "\0", FontFace = Library.Font,
-            TextColor3 = FromRGB(255, 255, 255), Text = Data.Name, BackgroundTransparency = 1,
-            Size = UDim2New(1, 0, 0, 20), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left,
-            BorderSizePixel = 0, ZIndex = 2
+            Parent = Section.Container.Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+            Text = Data.Name, BackgroundTransparency = 1, Size = UDim2New(1, 0, 0, 20), TextSize = 18,
+            TextXAlignment = Enum.TextXAlignment.Left, BorderSizePixel = 0, ZIndex = 2
         })  Section.Title:AddToTheme({TextColor3 = "Text"})
         Section.Inner = Instances:Create("Frame", {
-            Parent = Section.Container.Instance, Name = "\0", BackgroundTransparency = 1,
-            Size = UDim2New(1, 0, 0, 10), AutomaticSize = Enum.AutomaticSize.Y,
-            BorderSizePixel = 0, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
+            Parent = Section.Container.Instance, Name = "\0", BackgroundTransparency = 1, Size = UDim2New(1, 0, 0, 10),
+            AutomaticSize = Enum.AutomaticSize.Y, BorderSizePixel = 0, ZIndex = 2, BackgroundColor3 = FromRGB(255, 255, 255)
         })
-        Instances:Create("UIListLayout", {
-            Parent = Section.Inner.Instance, Name = "\0", Padding = UDimNew(0, 10), SortOrder = Enum.SortOrder.LayoutOrder
-        })
+        Instances:Create("UIListLayout", { Parent = Section.Inner.Instance, Name = "\0", Padding = UDimNew(0, 10), SortOrder = Enum.SortOrder.LayoutOrder })
 
         function Section:Toggle(d) d.Parent = Section.Inner d.Flag = d.Flag or Library:NextFlag() return Components:Toggle(d) end
         function Section:Button(d) d.Parent = Section.Inner local B, BI = Components:Button(d) return B:Add(d.Name, d.Callback) end
@@ -1727,46 +1462,44 @@ local Library do
         function Section:Textbox(d) d.Parent = Section.Inner d.Flag = d.Flag or Library:NextFlag() return Components:Textbox(d) end
         function Section:Searchbox(d) d.Parent = Section.Inner d.Flag = d.Flag or Library:NextFlag() return Components:Searchbox(d) end
 
+        -- ✅ АЛИАСЫ ДЛЯ SECTION
+        Section.CreateToggle = Section.Toggle
+        Section.CreateButton = Section.Button
+        Section.CreateSlider = Section.Slider
+        Section.CreateDropdown = Section.Dropdown
+        Section.CreateColorpicker = Section.Colorpicker
+        Section.CreateKeybind = Section.Keybind
+        Section.CreateTextbox = Section.Textbox
+        Section.CreateSearchbox = Section.Searchbox
+
         return Section
     end
 
     -- WINDOW
     Library.Window = function(self, Data)
-        local Window = {
-            Name = Data.Name or Data.Title or "Window",
-            Pages = { },
-            Size = Data.Size or UDim2New(0, 560, 0, 360),
-        }
+        local Window = { Name = Data.Name or Data.Title or "Window", Pages = { }, Size = Data.Size or UDim2New(0, 560, 0, 360) }
         Window.Main = Instances:Create("Frame", {
-            Parent = Library.Holder.Instance, Name = "\0", Size = Window.Size,
-            Position = UDim2New(0.5, -280, 0.5, -180), AnchorPoint = Vector2New(0.5, 0.5),
-            BackgroundColor3 = FromRGB(15, 14, 18), BorderSizePixel = 0
+            Parent = Library.Holder.Instance, Name = "\0", Size = Window.Size, Position = UDim2New(0.5, -280, 0.5, -180),
+            AnchorPoint = Vector2New(0.5, 0.5), BackgroundColor3 = FromRGB(15, 14, 18), BorderSizePixel = 0
         })  Window.Main:AddToTheme({BackgroundColor3 = "Background"})
         Instances:Create("UICorner", { Parent = Window.Main.Instance, Name = "\0", CornerRadius = UDimNew(0, 8) })
         Window.Main:MakeDraggable()
-
         Window.TopBar = Instances:Create("Frame", {
-            Parent = Window.Main.Instance, Name = "\0", Size = UDim2New(1, 0, 0, 36),
-            BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2
+            Parent = Window.Main.Instance, Name = "\0", Size = UDim2New(1, 0, 0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2
         })
         Window.Title = Instances:Create("TextLabel", {
-            Parent = Window.TopBar.Instance, Name = "\0", FontFace = Library.Font,
-            TextColor3 = FromRGB(255, 255, 255), Text = Window.Name, BackgroundTransparency = 1,
-            Size = UDim2New(0, 0, 1, 0), Position = UDim2New(0, 14, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.X, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left,
-            BorderSizePixel = 0, ZIndex = 2
+            Parent = Window.TopBar.Instance, Name = "\0", FontFace = Library.Font, TextColor3 = FromRGB(255, 255, 255),
+            Text = Window.Name, BackgroundTransparency = 1, Size = UDim2New(0, 0, 1, 0), Position = UDim2New(0, 14, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.X, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, BorderSizePixel = 0, ZIndex = 2
         })  Window.Title:AddToTheme({TextColor3 = "Text"})
-
         Window.Sidebar = Instances:Create("Frame", {
-            Parent = Window.Main.Instance, Name = "\0", Size = UDim2New(0, 140, 1, -46),
-            Position = UDim2New(0, 10, 0, 40), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2
+            Parent = Window.Main.Instance, Name = "\0", Size = UDim2New(0, 140, 1, -46), Position = UDim2New(0, 10, 0, 40),
+            BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2
         })
-        Instances:Create("UIListLayout", {
-            Parent = Window.Sidebar.Instance, Name = "\0", Padding = UDimNew(0, 4), SortOrder = Enum.SortOrder.LayoutOrder
-        })
+        Instances:Create("UIListLayout", { Parent = Window.Sidebar.Instance, Name = "\0", Padding = UDimNew(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
         Window.Container = Instances:Create("Frame", {
-            Parent = Window.Main.Instance, Name = "\0", Size = UDim2New(1, -170, 1, -56),
-            Position = UDim2New(0, 160, 0, 46), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2
+            Parent = Window.Main.Instance, Name = "\0", Size = UDim2New(1, -170, 1, -56), Position = UDim2New(0, 160, 0, 46),
+            BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2
         })
 
         function Window:Page(PageData)
@@ -1780,11 +1513,15 @@ local Library do
         function Window:Notify(NotifData) return Library:Notify(NotifData) end
         function Window:Close() Window.Main:Clean() end
 
-        if #Window.Pages > 0 then Window.Pages[1]:Show() end
+        -- ✅ АЛИАСЫ ДЛЯ WINDOW
+        Window.CreatePage = Window.Page
+        Window.CreateSection = Window.Section
+        Window.Notify = Window.Notify
+
         return Window
     end
 
-    -- README aliases
+    -- README aliases (top-level)
     Library.CreateWindow = Library.Window
 
     getgenv().Library = Library
