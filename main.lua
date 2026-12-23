@@ -1426,10 +1426,12 @@ local Library do
         Page.Button:Connect("MouseButton1Down", function() Page:Show() end)
         function Page:Section(SectionData) return Library.Section(self, SectionData) end
 
-        -- ✅ АЛИАСЫ ДЛЯ PAGE
         Page.CreateSection = Page.Section
 
         TableInsert(Data.Parent.Pages, Page)
+        if #Data.Parent.Pages == 1 then
+            Page:Show()
+        end
         return Page
     end
 
@@ -1462,7 +1464,6 @@ local Library do
         function Section:Textbox(d) d.Parent = Section.Inner d.Flag = d.Flag or Library:NextFlag() return Components:Textbox(d) end
         function Section:Searchbox(d) d.Parent = Section.Inner d.Flag = d.Flag or Library:NextFlag() return Components:Searchbox(d) end
 
-        -- ✅ АЛИАСЫ ДЛЯ SECTION
         Section.CreateToggle = Section.Toggle
         Section.CreateButton = Section.Button
         Section.CreateSlider = Section.Slider
@@ -1484,6 +1485,7 @@ local Library do
         })  Window.Main:AddToTheme({BackgroundColor3 = "Background"})
         Instances:Create("UICorner", { Parent = Window.Main.Instance, Name = "\0", CornerRadius = UDimNew(0, 8) })
         Window.Main:MakeDraggable()
+
         Window.TopBar = Instances:Create("Frame", {
             Parent = Window.Main.Instance, Name = "\0", Size = UDim2New(1, 0, 0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2
         })
@@ -1492,6 +1494,7 @@ local Library do
             Text = Window.Name, BackgroundTransparency = 1, Size = UDim2New(0, 0, 1, 0), Position = UDim2New(0, 14, 0, 0),
             AutomaticSize = Enum.AutomaticSize.X, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, BorderSizePixel = 0, ZIndex = 2
         })  Window.Title:AddToTheme({TextColor3 = "Text"})
+
         Window.Sidebar = Instances:Create("Frame", {
             Parent = Window.Main.Instance, Name = "\0", Size = UDim2New(0, 140, 1, -46), Position = UDim2New(0, 10, 0, 40),
             BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2
@@ -1513,15 +1516,12 @@ local Library do
         function Window:Notify(NotifData) return Library:Notify(NotifData) end
         function Window:Close() Window.Main:Clean() end
 
-        -- ✅ АЛИАСЫ ДЛЯ WINDOW
         Window.CreatePage = Window.Page
         Window.CreateSection = Window.Section
-        Window.Notify = Window.Notify
 
         return Window
     end
 
-    -- README aliases (top-level)
     Library.CreateWindow = Library.Window
 
     getgenv().Library = Library
