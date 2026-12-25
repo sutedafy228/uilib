@@ -262,7 +262,8 @@ function Library:CreateWindow(opts)
     function Window:Slider(o)
         local min, max, step = o.Min or 0, o.Max or 100, o.Step or 1
         local format = o.Format or tostring
-        local value = math.max(min, o.Value or min)
+        local log = o.Log == true and min > 0 -- для больших диапазонов
+        local value = math.clamp(o.Value or min, min, max)
 
         local holder = row("Frame", container, 48)
         new("TextLabel", textProps({
@@ -288,16 +289,23 @@ function Library:CreateWindow(opts)
 
         local function draw()
             box.Text = format(value)
-            fill.Size = UDim2.new(math.clamp((value - min) / (max - min), 0, 1), 0, 1, 0)
+            local rel = log and math.log(value / min) / math.log(max / min) or (value - min) / (max - min)
+            fill.Size = UDim2.new(math.clamp(rel, 0, 1), 0, 1, 0)
         end
         local function set(v)
-            value = math.max(min, v)
+            value = math.clamp(v, min, max)
             draw()
             if o.Callback then task.spawn(o.Callback, value) end
         end
         local function fromX(x)
             local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
-            set(math.min(max, min + math.floor(rel * (max - min) / step + 0.5) * step))
+            if log then
+                local v = min * (max / min) ^ rel
+                local unit = 10 ^ (math.floor(math.log10(v)) - 2) -- 3 значащие цифры
+                set(math.floor(v / unit + 0.5) * unit)
+            else
+                set(min + math.floor(rel * (max - min) / step + 0.5) * step)
+            end
         end
 
         local dragging = false
