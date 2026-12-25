@@ -122,7 +122,6 @@ function Library:CreateWindow(opts)
         for _, c in ipairs(conns) do c:Disconnect() end
     end)
 
-    local Window = {}
     local order = 0
     local function nextOrder()
         order += 1
@@ -139,9 +138,13 @@ function Library:CreateWindow(opts)
         return r
     end
 
+    -- одни и те же элементы для окна и для каждой секции
+    local function makeApi(container)
+    local Window = {}
+
     function Window:Toggle(o)
         local state = o.Value == true
-        local btn = row("TextButton", body)
+        local btn = row("TextButton", container)
         new("TextLabel", textProps({
             Size = UDim2.new(1, -60, 1, 0), Position = UDim2.fromOffset(10, 0), Text = o.Title,
         }), btn)
@@ -178,7 +181,7 @@ function Library:CreateWindow(opts)
         local holder = new("Frame", {
             Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1, LayoutOrder = nextOrder(),
-        }, body)
+        }, container)
         new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, holder)
 
         local head = row("TextButton", holder)
@@ -235,7 +238,7 @@ function Library:CreateWindow(opts)
     end
 
     function Window:Button(o)
-        local btn = row("TextButton", body)
+        local btn = row("TextButton", container)
         btn.Font, btn.TextSize, btn.TextColor3 = Enum.Font.GothamBold, 13, THEME.accent
         btn.Text = o.Title
         btn.Activated:Connect(function()
@@ -246,14 +249,116 @@ function Library:CreateWindow(opts)
     function Window:Label(text)
         new("TextLabel", textProps({
             Size = UDim2.new(1, -6, 0, 20), Text = text, LayoutOrder = nextOrder(),
-        }), body)
+        }), container)
     end
 
     function Window:Divider()
         new("Frame", {
             Size = UDim2.new(1, -6, 0, 1), BackgroundColor3 = THEME.accent,
             BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = nextOrder(),
+        }, container)
+    end
+
+    function Window:Slider(o)
+        local min, max, step = o.Min or 0, o.Max or 100, o.Step or 1
+        local format = o.Format or tostring
+        local value = math.max(min, o.Value or min)
+
+        local holder = row("Frame", container, 48)
+        new("TextLabel", textProps({
+            Size = UDim2.new(1, -110, 0, 26), Position = UDim2.fromOffset(10, 0), Text = o.Title,
+        }), holder)
+        -- значение можно вписать руками: 12.5B, 750M
+        local box = new("TextBox", textProps({
+            Size = UDim2.fromOffset(90, 26), Position = UDim2.new(1, -100, 0, 0),
+            TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = THEME.accent,
+            ClearTextOnFocus = true,
+        }), holder)
+        local hit = new("TextButton", {
+            Size = UDim2.new(1, -20, 0, 20), Position = UDim2.fromOffset(10, 26),
+            BackgroundTransparency = 1, Text = "",
+        }, holder)
+        local bar = new("Frame", {
+            Size = UDim2.new(1, 0, 0, 6), Position = UDim2.new(0, 0, 0.5, -3),
+            BackgroundColor3 = THEME.off, BorderSizePixel = 0,
+        }, hit)
+        corner(bar, 3)
+        local fill = new("Frame", { BackgroundColor3 = THEME.accent, BorderSizePixel = 0 }, bar)
+        corner(fill, 3)
+
+        local function draw()
+            box.Text = format(value)
+            fill.Size = UDim2.new(math.clamp((value - min) / (max - min), 0, 1), 0, 1, 0)
+        end
+        local function set(v)
+            value = math.max(min, v)
+            draw()
+            if o.Callback then task.spawn(o.Callback, value) end
+        end
+        local function fromX(x)
+            local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+            set(math.min(max, min + math.floor(rel * (max - min) / step + 0.5) * step))
+        end
+
+        local dragging = false
+        hit.InputBegan:Connect(function(input)
+            if isPress(input) then
+                dragging = true
+                body.ScrollingEnabled = false
+                fromX(input.Position.X)
+            end
+        end)
+        table.insert(conns, UIS.InputChanged:Connect(function(input)
+            if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch) then
+                fromX(input.Position.X)
+            end
+        end))
+        table.insert(conns, UIS.InputEnded:Connect(function(input)
+            if dragging and isPress(input) then
+                dragging = false
+                body.ScrollingEnabled = true
+            end
+        end))
+        box.FocusLost:Connect(function()
+            local num, suffix = box.Text:gsub(",", "."):match("^%s*([%d%.]+)%s*([kKmMbBtT]?)")
+            num = tonumber(num)
+            if num then
+                local mult = { k = 1e3, m = 1e6, b = 1e9, t = 1e12 }
+                set(num * (mult[suffix:lower()] or 1))
+            else
+                draw()
+            end
+        end)
+        draw()
+    end
+
+    return Window
+    end -- makeApi
+
+    local Window = makeApi(body)
+
+    -- подзаголовок, который открывается и закрывается по клику
+    function Window:Section(o)
+        local open = o.Open ~= false
+        local head = row("TextButton", body, 30)
+        head.BackgroundColor3 = THEME.option
+        head.Font, head.TextSize, head.TextColor3 = Enum.Font.GothamBold, 14, THEME.accent
+        local content = new("Frame", {
+            Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1, LayoutOrder = nextOrder(),
         }, body)
+        new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, content)
+        local function draw()
+            head.Text = (open and "▼  " or "►  ") .. o.Title
+            content.Visible = open
+        end
+        head.Activated:Connect(function()
+            open = not open
+            draw()
+        end)
+        draw()
+        return makeApi(content)
     end
 
     function Window:Notify(o)
