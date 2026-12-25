@@ -340,17 +340,20 @@ function Library:CreateWindow(opts)
 
     -- подзаголовок, который открывается и закрывается по клику
     function Window:Section(o)
-        local open = o.Open ~= false
+        local open = o.Open == true
         local head = row("TextButton", body, 30)
         head.BackgroundColor3 = THEME.option
-        head.Font, head.TextSize, head.TextColor3 = Enum.Font.GothamBold, 14, THEME.accent
+        head.Font = Enum.Font.GothamBold
         local content = new("Frame", {
             Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1, LayoutOrder = nextOrder(),
         }, body)
         new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, content)
         local function draw()
-            head.Text = (open and "▼  " or "►  ") .. o.Title
+            head.Text = o.Title
+            -- открытый раздел: розовый и чуть крупнее
+            head.TextColor3 = open and THEME.accent or THEME.text
+            head.TextSize = open and 16 or 14
             content.Visible = open
         end
         head.Activated:Connect(function()
