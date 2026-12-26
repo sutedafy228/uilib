@@ -109,6 +109,116 @@ local function isMove(input)
         or input.UserInputType == Enum.UserInputType.Touch
 end
 
+-- ползунок: название, поле со значением и полоса с ручкой
+local function makeSlider(holder, o, page, connect)
+    local min, max, step = o.Min or 0, o.Max or 100, o.Step or 1
+    local format = o.Format or tostring
+    local log = o.Log == true and min > 0 -- для больших диапазонов
+    local value = math.clamp(o.Value or min, min, max)
+
+    label(holder, {
+        Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -116, 0, 22),
+        Text = string.upper(o.Title), TextSize = 11,
+    })
+    -- по клику можно вписать своё значение: 5B, 750M, 1.5T
+    local box = new("TextBox", {
+        Size = UDim2.fromOffset(92, 22), Position = UDim2.new(1, -100, 0, 6),
+        BackgroundColor3 = THEME.tab, BorderSizePixel = 0, FontFace = font(), TextSize = 12,
+        TextColor3 = THEME.accent, ClearTextOnFocus = true,
+        PlaceholderText = format(min) .. " - " .. format(max), PlaceholderColor3 = THEME.dim,
+    }, holder)
+    corner(box, 6)
+    local border = stroke(box)
+
+    local hit = new("TextButton", {
+        Size = UDim2.new(1, -32, 0, 20), Position = UDim2.fromOffset(16, 32),
+        BackgroundTransparency = 1, Text = "",
+    }, holder)
+    local bar = new("Frame", {
+        Size = UDim2.new(1, 0, 0, 8), Position = UDim2.new(0, 0, 0.5, -4),
+        BackgroundColor3 = THEME.off, BorderSizePixel = 0,
+    }, hit)
+    corner(bar, 4)
+    local fill = new("Frame", { BackgroundColor3 = THEME.accent, BorderSizePixel = 0 }, bar)
+    corner(fill, 4)
+    local knob = new("Frame", {
+        Size = UDim2.fromOffset(14, 14), AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = THEME.text, BorderSizePixel = 0, ZIndex = 2,
+    }, bar)
+    corner(knob, 7)
+    new("UIStroke", { Color = THEME.accent, Thickness = 2 }, knob)
+
+    local function draw()
+        box.Text = format(value)
+        local rel = log and math.log(value / min) / math.log(max / min) or (value - min) / (max - min)
+        rel = math.clamp(rel, 0, 1)
+        fill.Size = UDim2.new(rel, 0, 1, 0)
+        knob.Position = UDim2.new(rel, 0, 0.5, 0)
+    end
+    local function set(v)
+        value = math.clamp(v, min, max)
+        draw()
+        if o.Callback then task.spawn(o.Callback, value) end
+    end
+    local function fromX(x)
+        local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+        if log then
+            local v = min * (max / min) ^ rel
+            local unit = 10 ^ (math.floor(math.log10(v)) - 2) -- 3 значащие цифры
+            set(math.floor(v / unit + 0.5) * unit)
+        else
+            set(min + math.floor(rel * (max - min) / step + 0.5) * step)
+        end
+    end
+
+    local dragging = false
+    hit.InputBegan:Connect(function(input)
+        if isPress(input) then
+            dragging = true
+            page.ScrollingEnabled = false
+            fromX(input.Position.X)
+        end
+    end)
+    connect(UIS.InputChanged, function(input)
+        if dragging and isMove(input) then fromX(input.Position.X) end
+    end)
+    connect(UIS.InputEnded, function(input)
+        if dragging and isPress(input) then
+            dragging = false
+            page.ScrollingEnabled = true
+        end
+    end)
+    box.Focused:Connect(function() border.Color = THEME.accent end)
+    box.FocusLost:Connect(function()
+        border.Color = THEME.stroke
+        local num, suffix = box.Text:gsub(",", "."):match("^%s*([%d%.]+)%s*([kKmMbBtT]?)%s*$")
+        num = tonumber(num)
+        if num then
+            local mult = { k = 1e3, m = 1e6, b = 1e9, t = 1e12 }
+            set(num * (mult[suffix:lower()] or 1))
+        else
+            draw()
+        end
+    end)
+    draw()
+end
+
+local function makeSwitch(parent)
+    local box = new("Frame", {
+        Size = UDim2.fromOffset(30, 16), Position = UDim2.new(1, -42, 0.5, -8), BorderSizePixel = 0,
+    }, parent)
+    corner(box, 8)
+    local knob = new("Frame", { Size = UDim2.fromOffset(12, 12), BorderSizePixel = 0 }, box)
+    corner(knob, 6)
+    return function(state, animate)
+        move(box, { BackgroundColor3 = state and THEME.accent or THEME.off }, animate)
+        move(knob, {
+            BackgroundColor3 = state and THEME.text or THEME.knobOff,
+            Position = UDim2.fromOffset(state and 16 or 2, 2),
+        }, animate)
+    end
+end
+
 function Library:CreateWindow(opts)
     opts = opts or {}
     local title = opts.Title or "Wind Hub"
@@ -272,7 +382,6 @@ function Library:CreateWindow(opts)
             t.button.BackgroundColor3 = active and THEME.tabActive or THEME.tab
             t.stroke.Color = active and THEME.accent or THEME.stroke
             t.stroke.Transparency = active and 0.4 or 0.5
-            t.marker.Visible = active
         end
         relayout()
     end
@@ -288,17 +397,13 @@ function Library:CreateWindow(opts)
             TextColor3 = THEME.text, AutoButtonColor = false, LayoutOrder = #tabs + 1,
         }, sidebar)
         corner(button)
-        local marker = new("Frame", {
-            Position = UDim2.fromOffset(3, 8), Size = UDim2.fromOffset(2, 18),
-            BackgroundColor3 = THEME.accent, BorderSizePixel = 0, Visible = false,
-        }, button)
         local page = new("ScrollingFrame", {
             Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
             ScrollBarThickness = 3, ScrollBarImageColor3 = THEME.accent,
             CanvasSize = UDim2.new(), Visible = false,
         }, pages)
 
-        local tab = { button = button, marker = marker, stroke = stroke(button), page = page, items = {} }
+        local tab = { button = button, stroke = stroke(button), page = page, items = {} }
         table.insert(tabs, tab)
         button.Activated:Connect(function() select(tab) end)
         if not current then select(tab) else select(current) end
@@ -346,19 +451,8 @@ function Library:CreateWindow(opts)
             Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -62, 1, 0),
             Text = string.upper(o.Title),
         })
-        local box = new("Frame", {
-            Size = UDim2.fromOffset(30, 16), Position = UDim2.new(1, -42, 0.5, -8), BorderSizePixel = 0,
-        }, head)
-        corner(box, 8)
-        local knob = new("Frame", { Size = UDim2.fromOffset(12, 12), BorderSizePixel = 0 }, box)
-        corner(knob, 6)
-        local function draw(animate)
-            move(box, { BackgroundColor3 = state and THEME.accent or THEME.off }, animate)
-            move(knob, {
-                BackgroundColor3 = state and THEME.text or THEME.knobOff,
-                Position = UDim2.fromOffset(state and 16 or 2, 2),
-            }, animate)
-        end
+        local drawSwitch = makeSwitch(head)
+        local function draw(animate) drawSwitch(state, animate) end
         draw(false)
         function api:Set(v)
             state = v == true
@@ -367,50 +461,94 @@ function Library:CreateWindow(opts)
         end
         head.Activated:Connect(function() api:Set(not state) end)
 
-        -- ===== настройки модуля (шестерёнка) =====
+        -- ===== настройки модуля: шестерёнка или правая кнопка мыши =====
         local rows, expanded = {}, false
         local panel, gearIcon
 
         local function arrange(animate)
-            local y = 4
+            local y = 2
             for _, r in ipairs(rows) do
-                move(r.header, { Position = UDim2.fromOffset(8, y) }, animate)
-                move(r.arrow, { Rotation = r.open and 180 or 0 }, animate)
-                y += 30
-                local listHeight = r.open and r.listHeight or 0
-                move(r.list, {
-                    Position = UDim2.fromOffset(8, y), Size = UDim2.new(1, -16, 0, listHeight),
+                local height = r.height()
+                move(r.frame, {
+                    Position = UDim2.fromOffset(8, y), Size = UDim2.new(1, -16, 0, height),
                 }, animate)
-                y += listHeight + 4
+                if r.update then r.update(animate) end
+                y += height + 6
             end
-            y += 4
+            y += 2
             panel.Size = UDim2.new(1, 0, 0, y)
             item.height = CARD_H + (expanded and y or 0)
             relayout(animate)
         end
+
+        local function toggleSettings()
+            if not panel then return end
+            expanded = not expanded
+            gearIcon.ImageColor3 = expanded and THEME.accent or THEME.text
+            arrange(true)
+        end
+        head.MouseButton2Click:Connect(toggleSettings)
 
         local function makePanel()
             panel = new("Frame", {
                 Position = UDim2.fromOffset(0, CARD_H), BackgroundTransparency = 1,
             }, frame)
             title.Size = UDim2.new(1, -92, 1, 0)
+            -- чётные размеры, чтобы иконка стояла ровно по центру
             local gear = new("TextButton", {
-                Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -74, 0.5, -12),
+                Size = UDim2.fromOffset(26, 26), Position = UDim2.new(1, -76, 0.5, -13),
                 BackgroundColor3 = THEME.bgBottom, BorderSizePixel = 0, Text = "", AutoButtonColor = false,
             }, head)
-            corner(gear, 6)
+            corner(gear, 7)
             stroke(gear)
-            gearIcon = icon(gear, "settings", 15, UDim2.fromScale(0.5, 0.5), THEME.text)
-            gear.Activated:Connect(function()
-                expanded = not expanded
-                gearIcon.ImageColor3 = expanded and THEME.accent or THEME.text
-                move(gearIcon, { Rotation = expanded and 90 or 0 }, true)
-                arrange(true)
+            gearIcon = icon(gear, "settings", 16, UDim2.fromScale(0.5, 0.5), THEME.text)
+            gear.Activated:Connect(toggleSettings)
+            gear.MouseButton2Click:Connect(toggleSettings)
+        end
+
+        -- блок с фоном внутри настроек
+        local function settingBox()
+            if not panel then makePanel() end
+            local box = new("Frame", {
+                BackgroundColor3 = THEME.bgBottom, BorderSizePixel = 0, ClipsDescendants = true,
+            }, panel)
+            corner(box, 7)
+            stroke(box)
+            return box
+        end
+
+        local function addRow(row)
+            table.insert(rows, row)
+            arrange(false)
+        end
+
+        function api:Toggle(t)
+            local on = t.Value == true
+            local box = settingBox()
+            local button = new("TextButton", {
+                Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, Text = "",
+            }, box)
+            label(button, {
+                Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -60, 1, 0),
+                Text = string.upper(t.Title), TextSize = 11,
+            })
+            local drawBox = makeSwitch(button)
+            drawBox(on, false)
+            button.Activated:Connect(function()
+                on = not on
+                drawBox(on, true)
+                if t.Callback then task.spawn(t.Callback, on) end
             end)
+            addRow({ frame = box, height = function() return 32 end })
+        end
+
+        function api:Slider(d)
+            local box = settingBox()
+            makeSlider(box, d, tab.page, connect)
+            addRow({ frame = box, height = function() return 58 end })
         end
 
         function api:Dropdown(d)
-            if not panel then makePanel() end
             local multi = d.Multi == true
             local selected = {}
             if multi then
@@ -426,48 +564,57 @@ function Library:CreateWindow(opts)
                 return out
             end
 
+            local box = settingBox()
+            local open = false
             local header = new("TextButton", {
-                Size = UDim2.new(1, -16, 0, 30), BackgroundColor3 = THEME.bgBottom,
-                BorderSizePixel = 0, Text = "", AutoButtonColor = false,
-            }, panel)
-            corner(header, 6)
-            stroke(header)
-            local text = label(header, {
-                Position = UDim2.fromOffset(9, 0), Size = UDim2.new(1, -34, 1, 0), TextSize = 11,
+                Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, Text = "",
+            }, box)
+            label(header, {
+                Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0, 70, 1, 0),
+                Text = string.upper(d.Title), TextSize = 11, TextColor3 = THEME.dim,
             })
-            local arrow = icon(header, "chevron-down", 14, UDim2.new(1, -14, 0.5, 0), THEME.dim)
-            local list = new("Frame", {
-                BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.new(1, -16, 0, 0),
-            }, panel)
+            local value = label(header, {
+                Position = UDim2.fromOffset(82, 0), Size = UDim2.new(1, -112, 1, 0),
+                TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right,
+            })
+            local arrow = icon(header, "chevron-down", 14, UDim2.new(1, -16, 0.5, 0), THEME.dim)
+            new("Frame", {
+                Position = UDim2.fromOffset(8, 32), Size = UDim2.new(1, -16, 0, 1),
+                BackgroundColor3 = THEME.stroke, BorderSizePixel = 0,
+            }, box)
 
-            local row = {
-                header = header, arrow = arrow, list = list, open = false,
-                listHeight = #d.Values * 28 - 2,
-            }
-            table.insert(rows, row)
-
-            local buttons = {}
+            local options = {}
             local function redraw()
                 local c = chosen()
-                text.Text = string.upper(d.Title) .. ":  " .. (#c > 0 and table.concat(c, ", ") or "-")
-                for v, b in pairs(buttons) do
-                    b.TextColor3 = selected[v] and THEME.accent or THEME.text
-                    b.BackgroundColor3 = selected[v] and THEME.tabActive or THEME.tab
+                value.Text = #c > 0 and table.concat(c, ", ") or "-"
+                for v, option in pairs(options) do
+                    option.button.BackgroundTransparency = selected[v] and 0 or 1
+                    option.text.TextColor3 = selected[v] and THEME.text or THEME.dim
+                    option.dot.Visible = selected[v] == true
                 end
             end
             for i, v in ipairs(d.Values) do
                 local b = new("TextButton", {
-                    Position = UDim2.fromOffset(0, (i - 1) * 28), Size = UDim2.new(1, 0, 0, 26),
-                    BorderSizePixel = 0, Text = v, FontFace = font(), TextSize = 12, AutoButtonColor = false,
-                }, list)
-                corner(b, 6)
-                buttons[v] = b
+                    Position = UDim2.fromOffset(5, 37 + (i - 1) * 28), Size = UDim2.new(1, -10, 0, 26),
+                    BackgroundColor3 = THEME.tabActive, BorderSizePixel = 0, Text = "",
+                    AutoButtonColor = false,
+                }, box)
+                corner(b, 5)
+                local text = label(b, {
+                    Position = UDim2.fromOffset(9, 0), Size = UDim2.new(1, -30, 1, 0), Text = v,
+                })
+                local dot = new("Frame", {
+                    Size = UDim2.fromOffset(6, 6), Position = UDim2.new(1, -15, 0.5, -3),
+                    BackgroundColor3 = THEME.accent, BorderSizePixel = 0,
+                }, b)
+                corner(dot, 3)
+                options[v] = { button = b, text = text, dot = dot }
                 b.Activated:Connect(function()
                     if multi then
                         selected[v] = not selected[v] or nil
                     else
                         selected = { [v] = true }
-                        row.open = false
+                        open = false
                         arrange(true)
                     end
                     redraw()
@@ -475,11 +622,15 @@ function Library:CreateWindow(opts)
                 end)
             end
             header.Activated:Connect(function()
-                row.open = not row.open
+                open = not open
                 arrange(true)
             end)
             redraw()
-            arrange(false)
+            addRow({
+                frame = box,
+                height = function() return open and 40 + #d.Values * 28 or 32 end,
+                update = function(animate) move(arrow, { Rotation = open and 180 or 0 }, animate) end,
+            })
         end
     end
 
@@ -510,84 +661,8 @@ function Library:CreateWindow(opts)
     end
 
     function builders.Slider(tab, o)
-        local min, max, step = o.Min or 0, o.Max or 100, o.Step or 1
-        local format = o.Format or tostring
-        local log = o.Log == true and min > 0 -- для больших диапазонов
-        local value = math.clamp(o.Value or min, min, max)
-
-        local holder = card(tab, "Frame", function() return o.Title end)
-        label(holder, {
-            Position = UDim2.fromOffset(11, 2), Size = UDim2.new(1, -112, 0, 22),
-            Text = string.upper(o.Title),
-        })
-        -- значение можно вписать руками: 12.5B, 750M
-        local box = new("TextBox", {
-            Size = UDim2.fromOffset(90, 22), Position = UDim2.new(1, -101, 0, 2),
-            BackgroundTransparency = 1, FontFace = font(), TextSize = 12,
-            TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Right,
-            ClearTextOnFocus = true,
-        }, holder)
-        local hit = new("TextButton", {
-            Size = UDim2.new(1, -22, 0, 16), Position = UDim2.fromOffset(11, 22),
-            BackgroundTransparency = 1, Text = "",
-        }, holder)
-        local bar = new("Frame", {
-            Size = UDim2.new(1, 0, 0, 4), Position = UDim2.new(0, 0, 0.5, -2),
-            BackgroundColor3 = THEME.off, BorderSizePixel = 0,
-        }, hit)
-        corner(bar, 2)
-        local fill = new("Frame", { BackgroundColor3 = THEME.accent, BorderSizePixel = 0 }, bar)
-        corner(fill, 2)
-
-        local function draw()
-            box.Text = format(value)
-            local rel = log and math.log(value / min) / math.log(max / min) or (value - min) / (max - min)
-            fill.Size = UDim2.new(math.clamp(rel, 0, 1), 0, 1, 0)
-        end
-        local function set(v)
-            value = math.clamp(v, min, max)
-            draw()
-            if o.Callback then task.spawn(o.Callback, value) end
-        end
-        local function fromX(x)
-            local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
-            if log then
-                local v = min * (max / min) ^ rel
-                local unit = 10 ^ (math.floor(math.log10(v)) - 2) -- 3 значащие цифры
-                set(math.floor(v / unit + 0.5) * unit)
-            else
-                set(min + math.floor(rel * (max - min) / step + 0.5) * step)
-            end
-        end
-
-        local dragging = false
-        hit.InputBegan:Connect(function(input)
-            if isPress(input) then
-                dragging = true
-                tab.page.ScrollingEnabled = false
-                fromX(input.Position.X)
-            end
-        end)
-        connect(UIS.InputChanged, function(input)
-            if dragging and isMove(input) then fromX(input.Position.X) end
-        end)
-        connect(UIS.InputEnded, function(input)
-            if dragging and isPress(input) then
-                dragging = false
-                tab.page.ScrollingEnabled = true
-            end
-        end)
-        box.FocusLost:Connect(function()
-            local num, suffix = box.Text:gsub(",", "."):match("^%s*([%d%.]+)%s*([kKmMbBtT]?)")
-            num = tonumber(num)
-            if num then
-                local mult = { k = 1e3, m = 1e6, b = 1e9, t = 1e12 }
-                set(num * (mult[suffix:lower()] or 1))
-            else
-                draw()
-            end
-        end)
-        draw()
+        local holder = card(tab, "Frame", function() return o.Title end, { full = true, height = 58 })
+        makeSlider(holder, o, tab.page, connect)
     end
 
     -- ===== API (такое же, как в старой библиотеке) =====
@@ -599,11 +674,13 @@ function Library:CreateWindow(opts)
                 -- настройки, заданные до появления первой вкладки
                 local queued = {}
                 if kind == "Toggle" then
-                    function result:Dropdown(d) table.insert(queued, d) end
+                    for _, name in ipairs({ "Toggle", "Slider", "Dropdown" }) do
+                        result[name] = function(_, d) table.insert(queued, { name, d }) end
+                    end
                 end
                 local function run(tab)
                     build(tab, o, result)
-                    for _, d in ipairs(queued) do result:Dropdown(d) end
+                    for _, q in ipairs(queued) do result[q[1]](result, q[2]) end
                     relayout()
                 end
                 local tab = getTab()
@@ -652,7 +729,13 @@ function Library:CreateWindow(opts)
     end
     function Window:Destroy() gui:Destroy() end
 
-    close.Activated:Connect(function() Window:SetVisible(false) end)
+    close.Activated:Connect(function()
+        if opts.OnClose then
+            local ok, err = pcall(opts.OnClose)
+            if not ok then warn("[WindHub] OnClose: " .. tostring(err)) end
+        end
+        Window:Destroy()
+    end)
 
     -- на телефоне нет RightShift, поэтому нужна кнопка открытия
     if UIS.TouchEnabled and not UIS.KeyboardEnabled then
