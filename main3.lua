@@ -295,7 +295,7 @@ function Library:CreateWindow(opts)
     corner(logo, 10)
     local pinkGradient = ColorSequence.new(THEME.accent, Color3.fromRGB(68, 36, 112))
     new("UIGradient", { Color = pinkGradient, Rotation = 45 }, logo)
-    icon(logo, "house", 20, UDim2.fromScale(0.5, 0.5), Color3.new(1, 1, 1))
+    icon(logo, "wind", 20, UDim2.fromScale(0.5, 0.5), Color3.new(1, 1, 1))
     label(header, {
         Position = UDim2.fromOffset(60, 9), Size = UDim2.fromOffset(240, 22),
         Text = title, TextSize = 19, FontFace = font(Enum.FontWeight.Heavy),
@@ -551,6 +551,10 @@ function Library:CreateWindow(opts)
             if not panel then return end
             expanded = not expanded
             gearIcon.ImageColor3 = expanded and THEME.accent or THEME.text
+            -- полный оборот: вперёд при открытии, назад при закрытии
+            gearIcon.Rotation = expanded and 0 or 360
+            TweenService:Create(gearIcon, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+                { Rotation = expanded and 360 or 0 }):Play()
             arrange(true)
         end
         -- правая кнопка: без MouseButton2Click (на нём крашился клиент),
