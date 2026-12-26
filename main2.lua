@@ -304,13 +304,6 @@ function Library:CreateWindow(opts)
     }, sidebar)
     new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, sidebar)
 
-    -- водяной знак под модулями
-    label(main, {
-        Position = UDim2.new(0, SIDEBAR, 1, -150), Size = UDim2.new(1, -SIDEBAR, 0, 90),
-        Text = title, TextSize = 56, Font = Enum.Font.GothamBlack,
-        TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 0.93,
-    })
-
     -- ===== Поиск и счётчик =====
     local searchHolder = new("Frame", {
         Position = UDim2.fromOffset(SIDEBAR + 14, HEADER + 6), Size = UDim2.fromOffset(186, 22),
@@ -487,7 +480,18 @@ function Library:CreateWindow(opts)
             gearIcon.ImageColor3 = expanded and THEME.accent or THEME.text
             arrange(true)
         end
-        head.MouseButton2Click:Connect(toggleSettings)
+        -- правая кнопка: без MouseButton2Click (на нём крашился клиент),
+        -- просто проверяем, что курсор над этим модулем
+        connect(UIS.InputBegan, function(input)
+            if input.UserInputType ~= Enum.UserInputType.MouseButton2 then return end
+            if not (main.Visible and tab.page.Visible and frame.Visible) then return end
+            local x, y = input.Position.X, input.Position.Y
+            local function over(obj)
+                local pos, size = obj.AbsolutePosition, obj.AbsoluteSize
+                return x >= pos.X and x <= pos.X + size.X and y >= pos.Y and y <= pos.Y + size.Y
+            end
+            if over(head) and over(tab.page) then toggleSettings() end
+        end)
 
         local function makePanel()
             panel = new("Frame", {
@@ -503,7 +507,6 @@ function Library:CreateWindow(opts)
             stroke(gear)
             gearIcon = icon(gear, "settings", 16, UDim2.fromScale(0.5, 0.5), THEME.text)
             gear.Activated:Connect(toggleSettings)
-            gear.MouseButton2Click:Connect(toggleSettings)
         end
 
         -- блок с фоном внутри настроек
