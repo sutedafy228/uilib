@@ -24,10 +24,11 @@ local THEME = {
 local WIDTH, HEIGHT = 716, 440
 local HEADER = 54
 local SIDEBAR = 156
-local CARD_H, GAP_Y = 48, 8
+local CARD_H, GAP_Y = 40, 8
 
 -- иконки Lucide (спрайт-листы из latte-soft/lucide-roblox, размер 48px)
 local ICONS = {
+    ["house"] = { 16898613509, Vector2.new(820, 147) },
     ["info"] = { 16898613509, Vector2.new(612, 869) },
     ["swords"] = { 16898613777, Vector2.new(967, 759) },
     ["egg"] = { 16898613353, Vector2.new(514, 771) },
@@ -294,7 +295,7 @@ function Library:CreateWindow(opts)
     corner(logo, 10)
     local pinkGradient = ColorSequence.new(THEME.accent, Color3.fromRGB(68, 36, 112))
     new("UIGradient", { Color = pinkGradient, Rotation = 45 }, logo)
-    icon(logo, "wind", 20, UDim2.fromScale(0.5, 0.5), Color3.new(1, 1, 1))
+    icon(logo, "house", 20, UDim2.fromScale(0.5, 0.5), Color3.new(1, 1, 1))
     label(header, {
         Position = UDim2.fromOffset(60, 9), Size = UDim2.fromOffset(240, 22),
         Text = title, TextSize = 19, FontFace = font(Enum.FontWeight.Heavy),
@@ -370,6 +371,7 @@ function Library:CreateWindow(opts)
 
     -- ===== Раскладка: две независимые колонки =====
     local tabs, current = {}, nil
+    local capturing = false -- идёт выбор клавиши
 
     local function relayout(animate)
         if not current then
@@ -719,7 +721,7 @@ function Library:CreateWindow(opts)
     end
 
     function builders.Button(tab, o)
-        local btn = card(tab, "TextButton", function() return o.Title end, { full = true })
+        local btn = card(tab, "TextButton", function() return o.Title end, { full = not o.Half })
         label(btn, {
             Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), TextSize = 12,
             Text = string.upper(o.Title),
@@ -747,6 +749,37 @@ function Library:CreateWindow(opts)
     function builders.Slider(tab, o)
         local holder = card(tab, "Frame", function() return o.Title end, { full = true, height = 58 })
         makeSlider(holder, o, tab.page, connect)
+    end
+
+    -- выбор клавиши: клик, затем нажать нужную (Esc - отмена)
+    function builders.Keybind(tab, o)
+        local btn = card(tab, "TextButton", function() return o.Title end)
+        label(btn, {
+            Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -110, 1, 0),
+            Text = string.upper(o.Title), TextSize = 11,
+        })
+        local value = label(btn, {
+            Position = UDim2.new(1, -94, 0.5, -12), Size = UDim2.fromOffset(84, 24),
+            Text = toggleKey.Name, TextSize = 11, TextColor3 = THEME.accent,
+            BackgroundTransparency = 0, BackgroundColor3 = THEME.bgBottom,
+            TextXAlignment = Enum.TextXAlignment.Center,
+        })
+        corner(value, 6)
+        btn.Activated:Connect(function()
+            capturing = true
+            value.Text = "..."
+        end)
+        connect(UIS.InputBegan, function(input)
+            if not capturing or value.Text ~= "..." then return end
+            if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+            if input.KeyCode ~= Enum.KeyCode.Escape then
+                toggleKey = input.KeyCode
+                if o.Callback then task.spawn(o.Callback, toggleKey) end
+            end
+            value.Text = toggleKey.Name
+            -- чтобы это же нажатие не спрятало окно
+            task.defer(function() capturing = false end)
+        end)
     end
 
     -- ===== API (такое же, как в старой библиотеке) =====
@@ -852,7 +885,7 @@ function Library:CreateWindow(opts)
     end)
     -- gameProcessed не проверяем: Shift Lock "съедает" правый Shift
     connect(UIS.InputBegan, function(input)
-        if input.KeyCode == toggleKey and not UIS:GetFocusedTextBox() then
+        if input.KeyCode == toggleKey and not capturing and not UIS:GetFocusedTextBox() then
             Window:SetVisible(not main.Visible)
         end
     end)
