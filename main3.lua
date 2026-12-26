@@ -12,8 +12,8 @@ local THEME = {
     cardHover = Color3.fromRGB(55, 39, 60),
     stroke    = Color3.fromRGB(88, 66, 96),
     tab       = Color3.fromRGB(38, 28, 40),
-    tabActive = Color3.fromRGB(100, 46, 82),
-    accent    = Color3.fromRGB(255, 61, 139),
+    tabActive = Color3.fromRGB(72, 36, 66),
+    accent    = Color3.fromRGB(176, 58, 128),
     off       = Color3.fromRGB(62, 52, 68),
     knobOff   = Color3.fromRGB(125, 112, 132),
     text      = Color3.fromRGB(238, 232, 242),
@@ -292,7 +292,7 @@ function Library:CreateWindow(opts)
         BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
     }, header)
     corner(logo, 10)
-    local pinkGradient = ColorSequence.new(THEME.accent, Color3.fromRGB(150, 70, 255))
+    local pinkGradient = ColorSequence.new(THEME.accent, Color3.fromRGB(68, 36, 112))
     new("UIGradient", { Color = pinkGradient, Rotation = 45 }, logo)
     icon(logo, "wind", 20, UDim2.fromScale(0.5, 0.5), Color3.new(1, 1, 1))
     label(header, {
@@ -301,7 +301,7 @@ function Library:CreateWindow(opts)
     })
     label(header, {
         Position = UDim2.fromOffset(60, 30), Size = UDim2.fromOffset(240, 14),
-        Text = "AUTO FARM  |  RightShift", TextSize = 10, TextColor3 = THEME.dim,
+        Text = "by sutedafy228", TextSize = 10, TextColor3 = THEME.dim,
     })
     -- цветная линия под шапкой
     local glow = new("Frame", {
