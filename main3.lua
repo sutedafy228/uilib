@@ -3,7 +3,7 @@ local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
-local Library = {}
+local Library = { Version = 11 }
 
 local THEME = {
     bg        = Color3.fromRGB(28, 18, 30),
@@ -297,12 +297,8 @@ function Library:CreateWindow(opts)
     new("UIGradient", { Color = pinkGradient, Rotation = 45 }, logo)
     icon(logo, "wind", 20, UDim2.fromScale(0.5, 0.5), Color3.new(1, 1, 1))
     label(header, {
-        Position = UDim2.fromOffset(60, 9), Size = UDim2.fromOffset(240, 22),
-        Text = title, TextSize = 19, FontFace = font(Enum.FontWeight.Heavy),
-    })
-    label(header, {
-        Position = UDim2.fromOffset(60, 30), Size = UDim2.fromOffset(240, 14),
-        Text = "by sutedafy228", TextSize = 10, TextColor3 = THEME.dim,
+        Position = UDim2.fromOffset(60, 10), Size = UDim2.fromOffset(240, 34),
+        Text = title, TextSize = 20, FontFace = font(Enum.FontWeight.Heavy),
     })
     -- цветная линия под шапкой
     local glow = new("Frame", {
@@ -553,7 +549,7 @@ function Library:CreateWindow(opts)
             gearIcon.ImageColor3 = expanded and THEME.accent or THEME.text
             -- полный оборот: вперёд при открытии, назад при закрытии
             gearIcon.Rotation = expanded and 0 or 360
-            TweenService:Create(gearIcon, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            TweenService:Create(gearIcon, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
                 { Rotation = expanded and 360 or 0 }):Play()
             arrange(true)
         end
