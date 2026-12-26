@@ -617,16 +617,25 @@ function Library:CreateWindow(opts)
                         selected[v] = not selected[v] or nil
                     else
                         selected = { [v] = true }
-                        open = false
-                        arrange(true)
                     end
                     redraw()
                     if d.Callback then task.spawn(d.Callback, multi and chosen() or v) end
                 end)
             end
-            header.Activated:Connect(function()
+            local function toggleList()
                 open = not open
                 arrange(true)
+            end
+            header.Activated:Connect(toggleList)
+            connect(UIS.InputBegan, function(input)
+                if input.UserInputType ~= Enum.UserInputType.MouseButton2 then return end
+                if not (expanded and main.Visible and tab.page.Visible and frame.Visible) then return end
+                local x, y = input.Position.X, input.Position.Y
+                local function over(obj)
+                    local pos, size = obj.AbsolutePosition, obj.AbsoluteSize
+                    return x >= pos.X and x <= pos.X + size.X and y >= pos.Y and y <= pos.Y + size.Y
+                end
+                if over(header) and over(tab.page) then toggleList() end
             end)
             redraw()
             addRow({
