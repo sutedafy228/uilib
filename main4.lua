@@ -3,7 +3,7 @@ local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
-local Library = { Version = 12 }
+local Library = { Version = 13 }
 
 local THEME = {
     bg        = Color3.fromRGB(21, 21, 26),
@@ -25,7 +25,7 @@ local WIDTH, HEIGHT = 716, 440
 local HEADER = 54
 local SIDEBAR = 156
 local CARD_H, GAP_Y = 38, 6
-local PAGE_H = HEIGHT - HEADER - 46
+local PAGE_H = HEIGHT - HEADER - 48
 
 local ICONS = {
     ["house"] = { 16898613509, Vector2.new(820, 147) },
@@ -335,21 +335,21 @@ function Library:CreateWindow(opts)
     new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, sidebar)
 
     local searchHolder = new("Frame", {
-        Position = UDim2.fromOffset(SIDEBAR + 14, HEADER + 7), Size = UDim2.fromOffset(200, 24),
+        Position = UDim2.fromOffset(SIDEBAR + 16, HEADER + 9), Size = UDim2.new(1, -SIDEBAR - 36, 0, 24),
         BackgroundColor3 = THEME.bgBottom, BorderSizePixel = 0,
     }, main)
     corner(searchHolder, 12)
     stroke(searchHolder, THEME.stroke, 0.3)
-    icon(searchHolder, "search", 12, UDim2.new(0, 14, 0.5, 0), THEME.dim)
+    icon(searchHolder, "search", 13, UDim2.new(0, 16, 0.5, 0), THEME.dim)
     local search = new("TextBox", {
-        Position = UDim2.fromOffset(26, 0), Size = UDim2.new(1, -34, 1, 0),
+        Position = UDim2.fromOffset(30, 0), Size = UDim2.new(1, -40, 1, 0),
         BackgroundTransparency = 1, Text = "", PlaceholderText = "Search",
-        PlaceholderColor3 = THEME.dim, TextColor3 = THEME.text, FontFace = font(),
-        TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false,
+        PlaceholderColor3 = THEME.dim, TextColor3 = THEME.text, FontFace = font(Enum.FontWeight.Bold),
+        TextSize = 12, TextYAlignment = Enum.TextYAlignment.Center, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false,
     }, searchHolder)
 
     local pages = new("Frame", {
-        Position = UDim2.fromOffset(SIDEBAR + 14, HEADER + 38),
+        Position = UDim2.fromOffset(SIDEBAR + 14, HEADER + 40),
         Size = UDim2.new(1, -SIDEBAR - 28, 0, PAGE_H),
         BackgroundTransparency = 1,
     }, main)
@@ -389,13 +389,13 @@ function Library:CreateWindow(opts)
             end
         end
         local bottom = math.max(left, right)
-        -- закреплённые кнопки: правый нижний угол
+        -- закреплённые кнопки: нижние углы
+        local contentBottom = bottom
         for _, item in ipairs(pinned) do
-            local y = math.max(bottom, PAGE_H - item.height - 2)
-            move(item.frame, {
-                Position = UDim2.new(1, -126, 0, y), Size = UDim2.fromOffset(120, item.height),
-            }, animate)
-            bottom = y + item.height + 2
+            local y = math.max(contentBottom, PAGE_H - item.height - 2)
+            local x = item.pinned == "Left" and UDim2.fromOffset(2, y) or UDim2.new(1, -126, 0, y)
+            move(item.frame, { Position = x, Size = UDim2.fromOffset(120, item.height) }, animate)
+            bottom = math.max(bottom, y + item.height + 2)
         end
         current.page.CanvasSize = UDim2.fromOffset(0, bottom)
     end
@@ -667,7 +667,7 @@ function Library:CreateWindow(opts)
 
     function builders.Button(tab, o)
         local btn = card(tab, "TextButton", function() return o.Title end,
-            { full = not (o.Half or o.Pinned), pinned = o.Pinned == true, height = o.Pinned and 30 or CARD_H })
+            { full = not (o.Half or o.Pinned), pinned = o.Pinned, height = o.Pinned and 30 or CARD_H })
         label(btn, {
             Size = UDim2.fromScale(1, 1), Text = o.Title, TextColor3 = THEME.accent,
             TextXAlignment = Enum.TextXAlignment.Center,
@@ -707,11 +707,11 @@ function Library:CreateWindow(opts)
                     l = {
                         holder = holder,
                         name = label(holder, {
-                            Size = UDim2.new(0.4, 0, 0, 18), TextColor3 = THEME.dim,
+                            Size = UDim2.fromOffset(104, 18), TextColor3 = THEME.dim,
                         }),
                         value = label(holder, {
-                            Position = UDim2.fromScale(0.4, 0), Size = UDim2.new(0.6, 0, 0, 18),
-                            TextXAlignment = Enum.TextXAlignment.Right,
+                            Position = UDim2.fromOffset(110, 0), Size = UDim2.new(1, -110, 0, 18),
+                            TextXAlignment = Enum.TextXAlignment.Left,
                         }),
                         sub = label(holder, {
                             Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 13),
