@@ -1,4 +1,4 @@
--- Wind Hub UI v12: графит + шампань, вкладки слева, модули в две колонки
+-- Wind Hub UI v13: графит + шампань, вкладки слева, модули в две колонки
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
