@@ -680,6 +680,86 @@ function Library:CreateWindow(opts)
         end
     end
 
+    -- ===== НОВЫЙ ВЕРХНЕУРОВНЕВЫЙ DROPDOWN =====
+    function builders.Dropdown(tab, o)
+        local multi = o.Multi == true
+        local selected = {}
+        if multi then
+            for _, v in ipairs(o.Value or {}) do selected[v] = true end
+        elseif o.Value then
+            selected[o.Value] = true
+        end
+        local function chosen()
+            local out = {}
+            for _, v in ipairs(o.Values) do
+                if selected[v] then table.insert(out, v) end
+            end
+            return out
+        end
+
+        local frame, item = card(tab, "Frame", function() return o.Title end, { full = o.Full == true })
+        local open = false
+        local head = new("TextButton", {
+            Size = UDim2.new(1, 0, 0, CARD_H), BackgroundTransparency = 1, Text = "",
+        }, frame)
+        label(head, {
+            Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 90, 1, 0),
+            Text = o.Title, TextColor3 = THEME.text,
+        })
+        local value = label(head, {
+            Position = UDim2.fromOffset(100, 0), Size = UDim2.new(1, -130, 1, 0),
+            TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = THEME.accent,
+        })
+        local arrow = icon(head, "chevron-down", 14, UDim2.new(1, -16, 0.5, 0), THEME.dim)
+
+        local panel = new("Frame", {
+            Position = UDim2.fromOffset(0, CARD_H), BackgroundColor3 = THEME.bgBottom,
+            BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, 0),
+        }, frame)
+        local options = {}
+        local function redraw()
+            local c = chosen()
+            value.Text = #c > 0 and table.concat(c, ", ") or "-"
+            for v, opt in pairs(options) do
+                opt.button.BackgroundTransparency = selected[v] and 0 or 1
+                opt.text.TextColor3 = selected[v] and THEME.accent or THEME.dim
+            end
+        end
+        for i, v in ipairs(o.Values) do
+            local b = new("TextButton", {
+                Position = UDim2.fromOffset(6, 4 + (i - 1) * 28), Size = UDim2.new(1, -12, 0, 26),
+                BackgroundColor3 = THEME.tabActive, BorderSizePixel = 0, Text = "",
+                AutoButtonColor = false,
+            }, panel)
+            corner(b, 6)
+            local t = label(b, {
+                Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), Text = v,
+            })
+            options[v] = { button = b, text = t }
+            b.Activated:Connect(function()
+                if multi then
+                    selected[v] = not selected[v] or nil
+                else
+                    selected = { [v] = true }
+                end
+                redraw()
+                if o.Callback then
+                    if multi then task.spawn(o.Callback, chosen()) else task.spawn(o.Callback, v) end
+                end
+            end)
+        end
+        local function toggleList()
+            open = not open
+            move(arrow, { Rotation = open and 180 or 0 }, true)
+            local h = open and (#o.Values * 28 + 10) or 0
+            move(panel, { Size = UDim2.new(1, 0, 0, h) }, true)
+            item.height = CARD_H + h
+            relayout(true)
+        end
+        head.Activated:Connect(toggleList)
+        redraw()
+    end
+
     function builders.Button(tab, o)
         local btn = card(tab, "TextButton", function() return o.Title end,
             { full = not (o.Half or o.Pinned), pinned = o.Pinned, height = o.Pinned and 30 or CARD_H })
