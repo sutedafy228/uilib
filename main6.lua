@@ -18,8 +18,8 @@ local THEME = {
     text      = Color3.fromRGB(244, 244, 246),
     dim       = Color3.fromRGB(112, 112, 118),
     value     = Color3.fromRGB(116, 222, 140),
-    gradA     = Color3.fromRGB(236, 236, 238),
-    gradB     = Color3.fromRGB(206, 206, 210),
+    gradA     = Color3.fromRGB(31, 31, 33),
+    gradB     = Color3.fromRGB(27, 27, 29),
 }
 
 local WIDTH, HEIGHT = 686, 450
@@ -202,18 +202,18 @@ end
 
 -- градиент на карточке и цветная рамка при наведении
 local function decorate(frame)
-    local shade, bright = Color3.fromRGB(215, 215, 220), Color3.new(1, 1, 1)
+    local shade, bright = Color3.fromRGB(28, 28, 30), Color3.fromRGB(31, 31, 33)
     frame.BackgroundColor3 = shade
-    gradient(frame, THEME.cardA, THEME.cardB, 8)
-    local line = stroke(frame, bright, 0.88)
+    gradient(frame, Color3.fromRGB(29, 29, 31), Color3.fromRGB(27, 27, 29), 8)
+    local line = stroke(frame, bright, 0.94)
     gradient(line)
     frame.MouseEnter:Connect(function()
         move(frame, { BackgroundColor3 = bright }, true)
-        move(line, { Transparency = 0.25 }, true)
+        move(line, { Transparency = 0.94 })
     end)
     frame.MouseLeave:Connect(function()
         move(frame, { BackgroundColor3 = shade }, true)
-        move(line, { Transparency = 0.88 }, true)
+        move(line, { Transparency = 0.94 })
     end)
 end
 
@@ -431,8 +431,8 @@ function Library:CreateWindow(opts)
     profile.MouseEnter:Connect(function() move(profile, { BackgroundTransparency = 0 }, true) end)
     profile.MouseLeave:Connect(function() move(profile, { BackgroundTransparency = 1 }, true) end)
     profile.Activated:Connect(function()
-        hidden = not hidden
-        drawProfile()
+        nick.Text = lp.Name
+        nick.TextColor3 = THEME.text
     end)
     task.spawn(function()
         local ok, image = pcall(function()
@@ -450,21 +450,6 @@ function Library:CreateWindow(opts)
         Position = UDim2.fromOffset(SIDEBAR, HEADER), Size = UDim2.fromOffset(WIDTH - SIDEBAR - 14, pageH),
         BackgroundTransparency = 1, ClipsDescendants = true,
     }, main)
-
-    local veil = new("Frame", {
-        Position = pages.Position, Size = pages.Size, BackgroundColor3 = THEME.bg,
-        BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 4,
-    }, main)
-
-    -- мягкое затухание снизу
-    local fade = new("Frame", {
-        Position = UDim2.fromOffset(SIDEBAR, HEIGHT - 40), Size = UDim2.fromOffset(WIDTH - SIDEBAR - 22, 32),
-        BackgroundColor3 = THEME.bg, BorderSizePixel = 0, ZIndex = 5,
-    }, main)
-    new("UIGradient", {
-        Rotation = 90,
-        Transparency = NumberSequence.new(1, 0),
-    }, fade)
 
     local tabs, current = {}, nil
     local capturing = false
@@ -521,11 +506,7 @@ function Library:CreateWindow(opts)
         pill.Visible = true
         move(pill, { Position = UDim2.fromOffset(14, HEADER + 8 + (tab.index - 1) * 42) }, not first)
         relayout()
-        -- новая страница выезжает сбоку и проявляется
-        tab.page.Position = UDim2.fromOffset(40, 0)
-        veil.BackgroundTransparency = 0
-        move(tab.page, { Position = UDim2.fromOffset(0, 0) }, true)
-        move(veil, { BackgroundTransparency = 1 }, true)
+        tab.page.Position = UDim2.fromOffset(0, 0)
     end
 
     local function addTab(name)
@@ -628,14 +609,11 @@ function Library:CreateWindow(opts)
             AutoButtonColor = false, ClipsDescendants = true,
         }, tab.page)
         corner(btn, 13)
-        local grad = gradient(btn, THEME.cardA, THEME.cardB, 8)
+        gradient(btn, Color3.fromRGB(30, 30, 32), Color3.fromRGB(28, 28, 30), 8)
         local text = label(btn, {
             Size = UDim2.fromScale(1, 1), Text = o.Title, FontFace = font(Enum.FontWeight.Bold),
             TextXAlignment = Enum.TextXAlignment.Center,
         })
-        -- при наведении градиент плавно смещается
-        btn.MouseEnter:Connect(function() move(grad, { Offset = Vector2.new(0.25, 0) }, true) end)
-        btn.MouseLeave:Connect(function() move(grad, { Offset = Vector2.zero }, true) end)
         local item = { frame = btn, height = CARD_H, name = function() return o.Title end }
         if extra then
             for k, v in pairs(extra) do item[k] = v end
@@ -842,16 +820,8 @@ function Library:CreateWindow(opts)
         shown = v == true
         visToken += 1
         local token = visToken
-        if shown then
-            if not main.Visible then scale.Scale = fitScale * 0.9 end
-            main.Visible = true
-            move(scale, { Scale = fitScale }, true)
-        else
-            move(scale, { Scale = fitScale * 0.9 }, true)
-            task.delay(0.15, function()
-                if token == visToken then main.Visible = false end
-            end)
-        end
+        main.Visible = shown
+        scale.Scale = fitScale
         opener.Visible = not shown and touchOnly
     end
     function Window:Destroy() gui:Destroy() end
