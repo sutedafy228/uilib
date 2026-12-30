@@ -1,14 +1,15 @@
--- Wind Hub UI v13: чёрный премиум, вкладки слева, карточки в одну колонку
+-- Wind Hub UI v14: чёрный премиум, вкладки слева, карточки в одну колонку
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
-local Library = { Version = 13 }
+local Library = { Version = 14 }
 
 local THEME = {
     bg        = Color3.fromRGB(0, 0, 0),
     card      = Color3.fromRGB(28, 28, 30),
-    cardHover = Color3.fromRGB(36, 36, 38),
+    cardA     = Color3.fromRGB(30, 30, 36),
+    cardB     = Color3.fromRGB(48, 38, 80),
     inner     = Color3.fromRGB(16, 16, 18),
     stroke    = Color3.fromRGB(46, 46, 49),
     tabActive = Color3.fromRGB(30, 30, 32),
@@ -45,7 +46,7 @@ local function move(obj, props, animate)
 end
 
 local function font(weight)
-    return Font.new("rbxasset://fonts/families/Montserrat.json", weight or Enum.FontWeight.Medium)
+    return Font.new("rbxasset://fonts/families/Montserrat.json", weight or Enum.FontWeight.SemiBold)
 end
 
 local function new(class, props, parent)
@@ -79,7 +80,8 @@ end
 
 -- кнопка слегка "вжимается" при нажатии
 local function pressable(button, target)
-    local s = new("UIScale", {}, target or button)
+    local obj = target or button
+    local s = obj:FindFirstChildOfClass("UIScale") or new("UIScale", {}, obj)
     local function to(v) move(s, { Scale = v }, true) end
     button.InputBegan:Connect(function(input) if isPress(input) then to(0.97) end end)
     button.InputEnded:Connect(function(input) if isPress(input) then to(1) end end)
@@ -213,6 +215,23 @@ local function makeSlider(holder, o, page, connect)
         end
     end)
     draw()
+end
+
+-- градиент на карточке и цветная рамка при наведении
+local function decorate(frame)
+    local shade, bright = Color3.fromRGB(215, 215, 220), Color3.new(1, 1, 1)
+    frame.BackgroundColor3 = shade
+    gradient(frame, THEME.cardA, THEME.cardB, 8)
+    local line = stroke(frame, bright, 0.88)
+    gradient(line)
+    frame.MouseEnter:Connect(function()
+        move(frame, { BackgroundColor3 = bright }, true)
+        move(line, { Transparency = 0.25 }, true)
+    end)
+    frame.MouseLeave:Connect(function()
+        move(frame, { BackgroundColor3 = shade }, true)
+        move(line, { Transparency = 0.88 }, true)
+    end)
 end
 
 -- вытянутый переключатель, как на образце
@@ -432,17 +451,26 @@ function Library:CreateWindow(opts)
         FontFace = font(Enum.FontWeight.Bold), TextXAlignment = Enum.TextXAlignment.Center,
     })
     local nick = label(profile, {
-        Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -56, 1, 0), Text = lp.Name,
+        Position = UDim2.fromOffset(50, 7), Size = UDim2.new(1, -56, 0, 17), Text = lp.DisplayName,
+    })
+    local userName = label(profile, {
+        Position = UDim2.fromOffset(50, 24), Size = UDim2.new(1, -56, 0, 15), Text = "@" .. lp.Name,
+        TextSize = 10, TextColor3 = THEME.dim,
     })
     local hidden, avatarImage = false, ""
     local function drawProfile()
         avatar.Image = hidden and "" or avatarImage
         mask.Visible = hidden
-        nick.Text = hidden and "Скрыто" or lp.Name
+        nick.Text = hidden and "Скрыто" or lp.DisplayName
+        userName.Text = hidden and "@скрыт" or ("@" .. lp.Name)
         nick.TextColor3 = hidden and THEME.dim or THEME.text
-        nick.TextTransparency = 1
-        nick.Position = UDim2.fromOffset(60, 0)
-        move(nick, { TextTransparency = 0, Position = UDim2.fromOffset(50, 0) }, true)
+        for _, item in ipairs({ { nick, 7 }, { userName, 24 } }) do
+            item[1].TextTransparency = 1
+            item[1].Position = UDim2.fromOffset(62, item[2])
+            move(item[1], { TextTransparency = 0, Position = UDim2.fromOffset(50, item[2]) }, true)
+        end
+        avatar.Rotation = -180
+        move(avatar, { Rotation = 0 }, true)
     end
     pressable(profile)
     profile.MouseEnter:Connect(function() move(profile, { BackgroundTransparency = 0 }, true) end)
@@ -529,6 +557,26 @@ function Library:CreateWindow(opts)
         current.page.CanvasSize = UDim2.fromOffset(0, y + 30)
     end
 
+    local switchId = 0
+    local popInfo = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+    -- карточки появляются по очереди сверху вниз
+    local function popIn(tab)
+        switchId = switchId + 1
+        local id = switchId
+        for i, item in ipairs(tab.items) do
+            local s = item.frame:FindFirstChildOfClass("UIScale") or new("UIScale", {}, item.frame)
+            s.Scale = 0.82
+            task.delay(math.min(i - 1, 9) * 0.04, function()
+                if id == switchId then
+                    TweenService:Create(s, popInfo, { Scale = 1 }):Play()
+                else
+                    s.Scale = 1
+                end
+            end)
+        end
+    end
+
     local function select(tab)
         if current == tab then return end
         local first = current == nil
@@ -545,11 +593,12 @@ function Library:CreateWindow(opts)
         move(pill, { Position = UDim2.fromOffset(14, HEADER + 8 + (tab.index - 1) * 42) }, not first)
         search.Text = ""
         relayout()
-        -- новая страница выезжает снизу и проявляется
-        tab.page.Position = UDim2.fromOffset(0, 24)
+        -- новая страница выезжает сбоку и проявляется
+        tab.page.Position = UDim2.fromOffset(40, 0)
         veil.BackgroundTransparency = 0
         move(tab.page, { Position = UDim2.fromOffset(0, 0) }, true)
         move(veil, { BackgroundTransparency = 1 }, true)
+        popIn(tab)
     end
 
     connect(search:GetPropertyChangedSignal("Text"), function() relayout() end)
@@ -602,8 +651,7 @@ function Library:CreateWindow(opts)
         end
         local frame = new(class, props, tab.page)
         corner(frame, 13)
-        frame.MouseEnter:Connect(function() frame.BackgroundColor3 = THEME.cardHover end)
-        frame.MouseLeave:Connect(function() frame.BackgroundColor3 = THEME.card end)
+        decorate(frame)
         local item = { frame = frame, height = CARD_H, name = name }
         if extra then
             for k, v in pairs(extra) do item[k] = v end
@@ -645,6 +693,7 @@ function Library:CreateWindow(opts)
             draw(state, true)
             if o.Callback then task.spawn(o.Callback, state) end
         end
+        pressable(head, frame)
         head.Activated:Connect(function() api:Set(not state) end)
         return item
     end
@@ -730,8 +779,9 @@ function Library:CreateWindow(opts)
     end
 
     function builders.Stats(tab, o, api)
-        local frame = new("Frame", { BackgroundColor3 = THEME.card, BorderSizePixel = 0 }, tab.page)
+        local frame = new("Frame", { BorderSizePixel = 0 }, tab.page)
         corner(frame, 13)
+        decorate(frame)
         local item = addItem(tab, {
             frame = frame, header = "Statistics", height = 44,
             name = function() return "Statistics" end,
