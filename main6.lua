@@ -1,4 +1,4 @@
--- Wind Hub UI v18: category-matched controls, centered player profile, refined dropdowns
+-- Wind Hub UI v19: серые функции, ровные связанные блоки, профиль левее
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -10,7 +10,7 @@ local THEME = {
     card      = Color3.fromRGB(28, 28, 30),
     cardA     = Color3.fromRGB(27, 27, 29),
     cardB     = Color3.fromRGB(34, 34, 36),
-    inner     = Color3.fromRGB(16, 16, 18),
+    inner     = Color3.fromRGB(48, 48, 52),
     stroke    = Color3.fromRGB(46, 46, 49),
     tabActive = Color3.fromRGB(30, 30, 32),
     accent    = Color3.fromRGB(236, 236, 240),
@@ -232,12 +232,22 @@ local function makeSlider(holder, o, page, connect)
     draw()
 end
 
--- градиент на карточке и цветная рамка при наведении
+-- ровный серый фон карточки (без градиента: он умножал цвет и делал фон чёрным)
 local function decorate(frame)
-    -- Без обводки при наведении: только ровный серый фон.
-    local shade = THEME.categoryA
-    frame.BackgroundColor3 = shade
-    gradient(frame, shade, shade, 0)
+    frame.BackgroundColor3 = THEME.categoryA
+end
+
+-- закрывает скругление сверху и/или снизу у карточек связанной группы
+local function setFlat(frame, top, bottom)
+    local function patch(name, show, position)
+        local p = frame:FindFirstChild(name) or new("Frame", {
+            Name = name, Size = UDim2.new(1, 0, 0, 13), Position = position,
+            BackgroundColor3 = THEME.categoryA, BorderSizePixel = 0, ZIndex = 0,
+        }, frame)
+        p.Visible = show
+    end
+    patch("FlatTop", top, UDim2.new(0, 0, 0, 0))
+    patch("FlatBottom", bottom, UDim2.new(0, 0, 1, -13))
 end
 
 -- вытянутый переключатель, как на образце
@@ -333,7 +343,7 @@ local function makeDropdown(frame, o, onResize)
 
         for v, opt in pairs(options) do
             local active = selected[v] == true
-            opt.button.BackgroundColor3 = active and Color3.fromRGB(43, 43, 46) or THEME.categoryA
+            opt.button.BackgroundColor3 = active and Color3.fromRGB(60, 60, 64) or Color3.fromRGB(48, 48, 52)
             opt.text.TextColor3 = active and THEME.text or Color3.fromRGB(175, 175, 180)
             opt.mark.Visible = active
         end
@@ -351,7 +361,6 @@ local function makeDropdown(frame, o, onResize)
             ZIndex = list.ZIndex + 1,
         }, list)
         corner(b, 8)
-        stroke(b, THEME.stroke, 0.55)
 
         local t = label(b, {
             Position = UDim2.fromOffset(11, 0),
@@ -481,7 +490,7 @@ function Library:CreateWindow(opts)
         Size = UDim2.new(1, 0, 0, HEADER), BackgroundTransparency = 1, Active = true,
     }, main)
     label(header, {
-        Position = UDim2.fromOffset(18, 14), Size = UDim2.fromOffset(260, 22),
+        Position = UDim2.fromOffset(24, 14), Size = UDim2.fromOffset(260, 22),
         Text = title, TextSize = 19,
     })
     label(header, {
@@ -526,7 +535,7 @@ function Library:CreateWindow(opts)
 
     local lp = Players.LocalPlayer
     local profile = new("TextButton", {
-        Size = UDim2.fromOffset(192, 46), Position = UDim2.new(0, 14, 1, -54),
+        Size = UDim2.fromOffset(192, 46), Position = UDim2.new(0, 6, 1, -54),
         BackgroundColor3 = THEME.card, BackgroundTransparency = 1, BorderSizePixel = 0,
         Text = "", AutoButtonColor = false,
     }, main)
@@ -561,9 +570,6 @@ function Library:CreateWindow(opts)
         hidden = not hidden
         drawProfile()
     end)
-    lp:GetPropertyChangedSignal("DisplayName"):Connect(function()
-        if not hidden and nick.Parent then nick.Text = lp.Name end
-    end)
 
     task.spawn(function()
         local ok, image = pcall(function()
@@ -588,7 +594,7 @@ function Library:CreateWindow(opts)
     local function relayout(animate)
         if not current then return end
         local y, pinned = 0, {}
-        for _, item in ipairs(current.items) do
+        for i, item in ipairs(current.items) do
             if item.pinned then
                 table.insert(pinned, item)
             else
@@ -605,26 +611,17 @@ function Library:CreateWindow(opts)
                 move(item.frame, {
                     Position = UDim2.fromOffset(1, y), Size = UDim2.new(1, -10, 0, item.height),
                 }, animate)
-                local nextItem = current.items[_ + 1]
+                local nextItem = current.items[i + 1]
                 local continuesGroup = item.group ~= nil and nextItem ~= nil and nextItem.group == item.group
-                local previousItem = current.items[_ - 1]
+                local previousItem = current.items[i - 1]
                 local continuesFromAbove = item.group ~= nil and previousItem ~= nil and previousItem.group == item.group
 
                 if item.cornerObject then
-                    local radius
-                    if continuesGroup and continuesFromAbove then
-                        -- Средняя карточка внутри связанной группы: прямые края.
-                        radius = 0
-                    elseif continuesGroup or continuesFromAbove then
-                        -- Верхняя и нижняя карточки группы сохраняют мягкие углы.
-                        radius = 7
-                    else
-                        radius = 13
-                    end
-                    item.cornerObject.CornerRadius = UDim.new(0, radius)
+                    item.cornerObject.CornerRadius = UDim.new(0, 13)
+                    setFlat(item.frame, continuesFromAbove, continuesGroup)
                 end
 
-                y = y + item.height + (continuesGroup and 1 or GAP_Y)
+                y = y + item.height + (continuesGroup and 0 or GAP_Y)
             end
         end
         if #pinned > 0 then
@@ -765,8 +762,7 @@ function Library:CreateWindow(opts)
             AutoButtonColor = false, ClipsDescendants = true,
         }, tab.page)
         local btnCorner = new("UICorner", { CornerRadius = UDim.new(0, 13) }, btn)
-        gradient(btn, THEME.categoryA, THEME.categoryB, 0)
-        local text = label(btn, {
+        label(btn, {
             Size = UDim2.fromScale(1, 1), Text = o.Title, FontFace = font(Enum.FontWeight.Bold),
             TextXAlignment = Enum.TextXAlignment.Center,
         })
@@ -972,11 +968,9 @@ function Library:CreateWindow(opts)
     corner(opener, 13)
     stroke(opener)
 
-    local shown, visToken = main.Visible, 0
+    local shown = main.Visible
     function Window:SetVisible(v)
         shown = v == true
-        visToken += 1
-        local token = visToken
         main.Visible = shown
         scale.Scale = fitScale
         opener.Visible = not shown and touchOnly
