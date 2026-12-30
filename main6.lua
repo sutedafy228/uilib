@@ -21,6 +21,8 @@ local THEME = {
     value     = Color3.fromRGB(116, 222, 140),
     gradA     = Color3.fromRGB(31, 31, 33),
     gradB     = Color3.fromRGB(27, 27, 29),
+    categoryA = Color3.fromRGB(28, 28, 30),
+    categoryB = Color3.fromRGB(36, 36, 38),
 }
 
 local WIDTH, HEIGHT = 686, 450
@@ -210,9 +212,9 @@ end
 
 -- градиент на карточке и цветная рамка при наведении
 local function decorate(frame)
-    local shade, bright = Color3.fromRGB(27, 27, 29), Color3.fromRGB(34, 34, 37)
+    local shade, bright = THEME.categoryA, THEME.categoryB
     frame.BackgroundColor3 = shade
-    gradient(frame, Color3.fromRGB(39, 39, 42), Color3.fromRGB(24, 24, 26), 0)
+    gradient(frame, THEME.categoryA, THEME.categoryB, 0)
     local line = stroke(frame, bright, 0.94)
     gradient(line)
     frame.MouseEnter:Connect(function()
@@ -284,14 +286,15 @@ local function makeDropdown(frame, o, onResize)
         local c = chosen()
         value.Text = #c > 0 and table.concat(c, ", ") or "-"
         for v, opt in pairs(options) do
-            opt.button.BackgroundTransparency = selected[v] and 0 or 1
+            opt.button.BackgroundTransparency = 0
+            opt.button.BackgroundColor3 = selected[v] and THEME.categoryB or THEME.categoryA
             opt.text.TextColor3 = selected[v] and THEME.text or THEME.dim
         end
     end
     for i, v in ipairs(o.Values) do
         local b = new("TextButton", {
             Position = UDim2.fromOffset(8, CARD_H + (i - 1) * 30), Size = UDim2.new(1, -16, 0, 28),
-            BackgroundColor3 = THEME.stroke, BorderSizePixel = 0, Text = "", AutoButtonColor = false,
+            BackgroundColor3 = THEME.categoryA, BorderSizePixel = 0, Text = "", AutoButtonColor = false,
         }, frame)
         corner(b, 7)
         local t = label(b, {
@@ -368,11 +371,11 @@ function Library:CreateWindow(opts)
         Size = UDim2.new(1, 0, 0, HEADER), BackgroundTransparency = 1, Active = true,
     }, main)
     label(header, {
-        Position = UDim2.fromOffset(38, 14), Size = UDim2.fromOffset(260, 22),
+        Position = UDim2.fromOffset(20, 14), Size = UDim2.fromOffset(260, 22),
         Text = title, TextSize = 19,
     })
     label(header, {
-        Position = UDim2.fromOffset(38, 37), Size = UDim2.fromOffset(260, 16),
+        Position = UDim2.fromOffset(20, 37), Size = UDim2.fromOffset(260, 16),
         Text = subtitle, TextSize = 11, TextColor3 = THEME.dim,
     })
 
@@ -400,7 +403,7 @@ function Library:CreateWindow(opts)
         BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Visible = false,
     }, main)
     corner(pill, 13)
-    gradient(pill, Color3.fromRGB(28, 28, 30), Color3.fromRGB(36, 36, 38))
+    gradient(pill, THEME.categoryA, THEME.categoryB)
     local pillStroke = stroke(pill, Color3.new(1, 1, 1), 0.45)
     gradient(pillStroke)
 
@@ -429,20 +432,20 @@ function Library:CreateWindow(opts)
         FontFace = font(Enum.FontWeight.Bold), TextXAlignment = Enum.TextXAlignment.Center,
     })
     local nick = label(profile, {
-        Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -56, 1, 0), Text = lp.Name,
+        Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -56, 1, 0), Text = lp.DisplayName,
     })
     local hidden, avatarImage = false, ""
     local function drawProfile()
         avatar.Image = hidden and "" or avatarImage
         mask.Visible = hidden
-        nick.Text = hidden and "Скрыто" or lp.Name
-        nick.TextColor3 = hidden and THEME.dim or THEME.text
+        nick.Text = hidden and "samurai" or lp.DisplayName
+        nick.TextColor3 = THEME.text
     end
     profile.MouseEnter:Connect(function() move(profile, { BackgroundTransparency = 0 }, true) end)
     profile.MouseLeave:Connect(function() move(profile, { BackgroundTransparency = 1 }, true) end)
     profile.Activated:Connect(function()
-        nick.Text = lp.Name
-        nick.TextColor3 = THEME.text
+        hidden = not hidden
+        drawProfile()
     end)
     task.spawn(function()
         local ok, image = pcall(function()
@@ -628,7 +631,7 @@ function Library:CreateWindow(opts)
             AutoButtonColor = false, ClipsDescendants = true,
         }, tab.page)
         local btnCorner = new("UICorner", { CornerRadius = UDim.new(0, 13) }, btn)
-        gradient(btn, Color3.fromRGB(43, 43, 46), Color3.fromRGB(25, 25, 27), 0)
+        gradient(btn, THEME.categoryA, THEME.categoryB, 0)
         local text = label(btn, {
             Size = UDim2.fromScale(1, 1), Text = o.Title, FontFace = font(Enum.FontWeight.Bold),
             TextXAlignment = Enum.TextXAlignment.Center,
