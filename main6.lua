@@ -1,8 +1,9 @@
 -- Wind Hub UI v16: чёрный премиум, вкладки слева, карточки в одну колонку
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 
-local Library = { Version = 16 }
+local Library = {}
 
 local THEME = {
     bg        = Color3.fromRGB(0, 0, 0),
@@ -33,8 +34,15 @@ local ICONS = {
     ["chevron-down"] = { 16898612819, Vector2.new(196, 918) },
 }
 
--- свойства меняются сразу, без анимаций
-local function move(obj, props)
+-- Единая плавная анимация интерфейса
+local function move(obj, props, animate)
+    if not obj or not obj.Parent then return end
+    if animate then
+        local ok, tween = pcall(function()
+            return TweenService:Create(obj, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), props)
+        end)
+        if ok and tween then tween:Play() return end
+    end
     for k, v in pairs(props) do obj[k] = v end
 end
 
@@ -67,7 +75,7 @@ end
 
 local function gradient(obj, a, b, rotation)
     return new("UIGradient", {
-        Color = ColorSequence.new(a or THEME.gradA, b or THEME.gradB), Rotation = rotation or 0,
+        Color = ColorSequence.new(a or Color3.fromRGB(39, 39, 42), b or Color3.fromRGB(24, 24, 26)), Rotation = rotation == nil and 0 or rotation,
     }, obj)
 end
 
@@ -133,14 +141,14 @@ local function makeSlider(holder, o, page, connect)
     }, holder)
     local bar = new("Frame", {
         Size = UDim2.new(1, 0, 0, 4), Position = UDim2.new(0, 0, 0.5, -2),
-        BackgroundColor3 = THEME.off, BorderSizePixel = 0,
+        BackgroundColor3 = Color3.fromRGB(65, 65, 69), BorderSizePixel = 0,
     }, hit)
     corner(bar, 2)
     local fill = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, bar)
     gradient(fill)
     corner(fill, 2)
     local knob = new("Frame", {
-        Size = UDim2.fromOffset(18, 12), AnchorPoint = Vector2.new(0.5, 0.5),
+        Size = UDim2.fromOffset(20, 14), AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundColor3 = THEME.text, BorderSizePixel = 0, ZIndex = 2,
     }, bar)
     corner(knob, 6)
@@ -149,8 +157,8 @@ local function makeSlider(holder, o, page, connect)
         box.Text = format(value)
         local rel = log and math.log(value / min) / math.log(max / min) or (value - min) / (max - min)
         rel = math.clamp(rel, 0, 1)
-        fill.Size = UDim2.new(rel, 0, 1, 0)
-        knob.Position = UDim2.new(rel, 0, 0.5, 0)
+        move(fill, { Size = UDim2.new(rel, 0, 1, 0) }, true)
+        move(knob, { Position = UDim2.new(rel, 0, 0.5, 0) }, true)
     end
     local function set(v)
         value = math.clamp(v, min, max)
@@ -202,9 +210,9 @@ end
 
 -- градиент на карточке и цветная рамка при наведении
 local function decorate(frame)
-    local shade, bright = Color3.fromRGB(28, 28, 30), Color3.fromRGB(31, 31, 33)
+    local shade, bright = Color3.fromRGB(27, 27, 29), Color3.fromRGB(34, 34, 37)
     frame.BackgroundColor3 = shade
-    gradient(frame, Color3.fromRGB(29, 29, 31), Color3.fromRGB(27, 27, 29), 8)
+    gradient(frame, Color3.fromRGB(39, 39, 42), Color3.fromRGB(24, 24, 26), 0)
     local line = stroke(frame, bright, 0.94)
     gradient(line)
     frame.MouseEnter:Connect(function()
@@ -220,20 +228,22 @@ end
 -- вытянутый переключатель, как на образце
 local function makeSwitch(parent)
     local box = new("Frame", {
-        Size = UDim2.fromOffset(52, 22), Position = UDim2.new(1, -66, 0.5, -11), BorderSizePixel = 0,
+        Size = UDim2.fromOffset(48, 22), Position = UDim2.new(1, -62, 0.5, -11),
+        BackgroundColor3 = THEME.off, BorderSizePixel = 0,
     }, parent)
     corner(box, 11)
-    local border = stroke(box, THEME.knobOff, 0.5)
-    local grad = gradient(box)
-    local knob = new("Frame", { Size = UDim2.fromOffset(28, 16), BorderSizePixel = 0 }, box)
+    local border = stroke(box, THEME.knobOff, 0.45)
+    local knob = new("Frame", {
+        Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(3, 3),
+        BackgroundColor3 = THEME.knobOff, BorderSizePixel = 0,
+    }, box)
     corner(knob, 8)
     return function(state, animate)
-        grad.Enabled = state
-        move(box, { BackgroundColor3 = state and Color3.new(1, 1, 1) or THEME.off }, animate)
-        move(border, { Transparency = state and 1 or 0.5 }, animate)
+        move(box, { BackgroundColor3 = state and Color3.fromRGB(245, 245, 247) or Color3.fromRGB(65, 65, 69) }, animate)
+        move(border, { Transparency = state and 0.8 or 0.35 }, animate)
         move(knob, {
-            BackgroundColor3 = state and THEME.card or THEME.knobOff,
-            Position = UDim2.fromOffset(state and 21 or 3, 3),
+            BackgroundColor3 = state and Color3.fromRGB(45, 45, 48) or Color3.fromRGB(155, 155, 160),
+            Position = UDim2.fromOffset(state and 29 or 3, 3),
         }, animate)
     end
 end
@@ -358,12 +368,12 @@ function Library:CreateWindow(opts)
         Size = UDim2.new(1, 0, 0, HEADER), BackgroundTransparency = 1, Active = true,
     }, main)
     label(header, {
-        Position = UDim2.fromOffset(26, 14), Size = UDim2.fromOffset(260, 22),
+        Position = UDim2.fromOffset(38, 14), Size = UDim2.fromOffset(260, 22),
         Text = title, TextSize = 19,
     })
     label(header, {
-        Position = UDim2.fromOffset(26, 37), Size = UDim2.fromOffset(260, 16),
-        Text = subtitle .. "  v" .. Library.Version, TextSize = 11, TextColor3 = THEME.dim,
+        Position = UDim2.fromOffset(38, 37), Size = UDim2.fromOffset(260, 16),
+        Text = subtitle, TextSize = 11, TextColor3 = THEME.dim,
     })
 
     local function headerButton(offset)
@@ -474,7 +484,10 @@ function Library:CreateWindow(opts)
                 move(item.frame, {
                     Position = UDim2.fromOffset(1, y), Size = UDim2.new(1, -10, 0, item.height),
                 }, animate)
-                y = y + item.height + GAP_Y
+                if item.cornerObject then item.cornerObject.CornerRadius = UDim.new(0, item.group and 7 or 13) end
+                local nextItem = current.items[_ + 1]
+                local continuesGroup = item.group ~= nil and nextItem ~= nil and nextItem.group == item.group
+                y = y + item.height + (continuesGroup and 1 or GAP_Y)
             end
         end
         if #pinned > 0 then
@@ -497,7 +510,13 @@ function Library:CreateWindow(opts)
         current = tab
         for _, t in ipairs(tabs) do
             local active = t == tab
-            t.page.Visible = active
+            if active then
+                t.page.Visible = true
+                t.page.Position = UDim2.fromOffset(12, 0)
+                move(t.page, { Position = UDim2.fromOffset(0, 0) }, not first)
+            else
+                t.page.Visible = false
+            end
             move(t.text, {
                 TextColor3 = active and THEME.text or THEME.dim,
                 Position = UDim2.fromOffset(active and 18 or 12, 0),
@@ -556,9 +575,9 @@ function Library:CreateWindow(opts)
             props.AutoButtonColor = false
         end
         local frame = new(class, props, tab.page)
-        corner(frame, 13)
+        local cardCorner = new("UICorner", { CornerRadius = UDim.new(0, 13) }, frame)
         decorate(frame)
-        local item = { frame = frame, height = CARD_H, name = name }
+        local item = { frame = frame, cornerObject = cardCorner, height = CARD_H, name = name }
         if extra then
             for k, v in pairs(extra) do item[k] = v end
         end
@@ -577,7 +596,7 @@ function Library:CreateWindow(opts)
 
     local function sliderCard(tab, o, extra, after)
         extra = extra or {}
-        extra.height = 62
+        extra.height = 68
         local frame, item = card(tab, "Frame", function() return o.Title end, extra, after)
         makeSlider(frame, o, tab.page, connect)
         return item
@@ -605,16 +624,16 @@ function Library:CreateWindow(opts)
 
     local function buttonCard(tab, o, extra, after)
         local btn = new("TextButton", {
-            BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Text = "",
+            BackgroundColor3 = Color3.fromRGB(37, 37, 40), BackgroundTransparency = 0, BorderSizePixel = 0, Text = "",
             AutoButtonColor = false, ClipsDescendants = true,
         }, tab.page)
-        corner(btn, 13)
-        gradient(btn, Color3.fromRGB(30, 30, 32), Color3.fromRGB(28, 28, 30), 8)
+        local btnCorner = new("UICorner", { CornerRadius = UDim.new(0, 13) }, btn)
+        gradient(btn, Color3.fromRGB(43, 43, 46), Color3.fromRGB(25, 25, 27), 0)
         local text = label(btn, {
             Size = UDim2.fromScale(1, 1), Text = o.Title, FontFace = font(Enum.FontWeight.Bold),
             TextXAlignment = Enum.TextXAlignment.Center,
         })
-        local item = { frame = btn, height = CARD_H, name = function() return o.Title end }
+        local item = { frame = btn, cornerObject = btnCorner, height = CARD_H, name = function() return o.Title end }
         if extra then
             for k, v in pairs(extra) do item[k] = v end
         end
@@ -629,6 +648,7 @@ function Library:CreateWindow(opts)
 
     function builders.Toggle(tab, o, api)
         local parentItem = switchCard(tab, o, api, { header = o.Title })
+        parentItem.group = parentItem.name
         local last = parentItem
         local function child()
             return { group = parentItem.name }, last
