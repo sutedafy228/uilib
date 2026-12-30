@@ -1,4 +1,4 @@
--- Wind Hub UI v16: чёрный премиум, вкладки слева, карточки в одну колонку
+-- Wind Hub UI v18: category-matched controls, centered player profile, refined dropdowns
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -21,7 +21,7 @@ local THEME = {
     value     = Color3.fromRGB(116, 222, 140),
     gradA     = Color3.fromRGB(31, 31, 33),
     gradB     = Color3.fromRGB(27, 27, 29),
-    categoryA = Color3.fromRGB(28, 28, 30),
+    categoryA = Color3.fromRGB(30, 30, 32),
     categoryB = Color3.fromRGB(36, 36, 38),
 }
 
@@ -294,7 +294,7 @@ local function makeDropdown(frame, o, onResize)
     for i, v in ipairs(o.Values) do
         local b = new("TextButton", {
             Position = UDim2.fromOffset(8, CARD_H + (i - 1) * 30), Size = UDim2.new(1, -16, 0, 28),
-            BackgroundColor3 = THEME.categoryA, BorderSizePixel = 0, Text = "", AutoButtonColor = false,
+            BackgroundColor3 = THEME.categoryA, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Visible = false,
         }, frame)
         corner(b, 7)
         local t = label(b, {
@@ -315,8 +315,22 @@ local function makeDropdown(frame, o, onResize)
     end
     head.Activated:Connect(function()
         open = not open
+        if open then
+            for _, opt in pairs(options) do
+                opt.button.Visible = true
+                opt.button.BackgroundTransparency = 1
+                move(opt.button, { BackgroundTransparency = 0 }, true)
+            end
+            onResize(CARD_H + #o.Values * 30 + 6)
+        else
+            onResize(CARD_H)
+            task.delay(0.22, function()
+                if not open then
+                    for _, opt in pairs(options) do opt.button.Visible = false end
+                end
+            end)
+        end
         move(arrow, { Rotation = open and 180 or 0 }, true)
-        onResize(open and CARD_H + #o.Values * 30 + 6 or CARD_H)
     end)
     redraw()
 end
@@ -371,11 +385,11 @@ function Library:CreateWindow(opts)
         Size = UDim2.new(1, 0, 0, HEADER), BackgroundTransparency = 1, Active = true,
     }, main)
     label(header, {
-        Position = UDim2.fromOffset(20, 14), Size = UDim2.fromOffset(260, 22),
+        Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(260, 22),
         Text = title, TextSize = 19,
     })
     label(header, {
-        Position = UDim2.fromOffset(20, 37), Size = UDim2.fromOffset(260, 16),
+        Position = UDim2.fromOffset(14, 37), Size = UDim2.fromOffset(260, 16),
         Text = subtitle, TextSize = 11, TextColor3 = THEME.dim,
     })
 
@@ -432,13 +446,14 @@ function Library:CreateWindow(opts)
         FontFace = font(Enum.FontWeight.Bold), TextXAlignment = Enum.TextXAlignment.Center,
     })
     local nick = label(profile, {
-        Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -56, 1, 0), Text = lp.DisplayName,
+        Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -48, 1, 0), Text = lp.Name,
+        TextXAlignment = Enum.TextXAlignment.Center,
     })
     local hidden, avatarImage = false, ""
     local function drawProfile()
         avatar.Image = hidden and "" or avatarImage
         mask.Visible = hidden
-        nick.Text = hidden and "samurai" or lp.DisplayName
+        nick.Text = hidden and "samurai" or lp.Name
         nick.TextColor3 = THEME.text
     end
     profile.MouseEnter:Connect(function() move(profile, { BackgroundTransparency = 0 }, true) end)
@@ -627,7 +642,7 @@ function Library:CreateWindow(opts)
 
     local function buttonCard(tab, o, extra, after)
         local btn = new("TextButton", {
-            BackgroundColor3 = Color3.fromRGB(37, 37, 40), BackgroundTransparency = 0, BorderSizePixel = 0, Text = "",
+            BackgroundColor3 = THEME.categoryA, BackgroundTransparency = 0, BorderSizePixel = 0, Text = "",
             AutoButtonColor = false, ClipsDescendants = true,
         }, tab.page)
         local btnCorner = new("UICorner", { CornerRadius = UDim.new(0, 13) }, btn)
