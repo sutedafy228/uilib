@@ -21,9 +21,9 @@ local THEME = {
     value     = Color3.fromRGB(116, 222, 140),
     gradA     = Color3.fromRGB(31, 31, 33),
     gradB     = Color3.fromRGB(27, 27, 29),
-    -- Единый фон функций, как у активной вкладки Info.
-    categoryA = Color3.fromRGB(30, 30, 32),
-    categoryB = Color3.fromRGB(30, 30, 32),
+    -- Серый фон функций совпадает с фоном выбранной категории.
+    categoryA = Color3.fromRGB(38, 38, 41),
+    categoryB = Color3.fromRGB(38, 38, 41),
 }
 
 local WIDTH, HEIGHT = 686, 450
@@ -234,16 +234,10 @@ end
 
 -- градиент на карточке и цветная рамка при наведении
 local function decorate(frame)
+    -- Без обводки при наведении: только ровный серый фон.
     local shade = THEME.categoryA
     frame.BackgroundColor3 = shade
     gradient(frame, shade, shade, 0)
-    local line = stroke(frame, THEME.categoryB, 0.94)
-    frame.MouseEnter:Connect(function()
-        move(line, { Transparency = 0.82 }, true, 0.16)
-    end)
-    frame.MouseLeave:Connect(function()
-        move(line, { Transparency = 0.94 }, true, 0.16)
-    end)
 end
 
 -- вытянутый переключатель, как на образце
@@ -467,7 +461,7 @@ function Library:CreateWindow(opts)
         BorderSizePixel = 0, Visible = opts.Visible == true, Active = true,
     }, gui)
     corner(main, 20)
-    stroke(main, THEME.stroke, 0.35)
+    -- У главного окна намеренно нет внешней обводки.
 
     local scale = new("UIScale", {}, main)
     local fitScale = 1
@@ -487,7 +481,7 @@ function Library:CreateWindow(opts)
         Size = UDim2.new(1, 0, 0, HEADER), BackgroundTransparency = 1, Active = true,
     }, main)
     label(header, {
-        Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(260, 22),
+        Position = UDim2.fromOffset(18, 14), Size = UDim2.fromOffset(260, 22),
         Text = title, TextSize = 19,
     })
     label(header, {
@@ -550,15 +544,15 @@ function Library:CreateWindow(opts)
     local nick = label(profile, {
         Position = UDim2.fromOffset(44, 0),
         Size = UDim2.new(1, -52, 1, 0),
-        Text = lp.DisplayName,
-        TextXAlignment = Enum.TextXAlignment.Center,
+        Text = lp.Name,
+        TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
     })
     local hidden, avatarImage = false, ""
     local function drawProfile()
         avatar.Image = hidden and "" or avatarImage
         mask.Visible = hidden
-        nick.Text = hidden and "samurai" or lp.DisplayName
+        nick.Text = hidden and "Hidden" or lp.Name
         nick.TextColor3 = THEME.text
     end
     profile.MouseEnter:Connect(function() move(profile, { BackgroundTransparency = 0 }, true) end)
@@ -568,7 +562,7 @@ function Library:CreateWindow(opts)
         drawProfile()
     end)
     lp:GetPropertyChangedSignal("DisplayName"):Connect(function()
-        if not hidden and nick.Parent then nick.Text = lp.DisplayName end
+        if not hidden and nick.Parent then nick.Text = lp.Name end
     end)
 
     task.spawn(function()
@@ -617,7 +611,17 @@ function Library:CreateWindow(opts)
                 local continuesFromAbove = item.group ~= nil and previousItem ~= nil and previousItem.group == item.group
 
                 if item.cornerObject then
-                    item.cornerObject.CornerRadius = UDim.new(0, (continuesGroup or continuesFromAbove) and 7 or 13)
+                    local radius
+                    if continuesGroup and continuesFromAbove then
+                        -- Средняя карточка внутри связанной группы: прямые края.
+                        radius = 0
+                    elseif continuesGroup or continuesFromAbove then
+                        -- Верхняя и нижняя карточки группы сохраняют мягкие углы.
+                        radius = 7
+                    else
+                        radius = 13
+                    end
+                    item.cornerObject.CornerRadius = UDim.new(0, radius)
                 end
 
                 y = y + item.height + (continuesGroup and 1 or GAP_Y)
