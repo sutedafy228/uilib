@@ -1,9 +1,8 @@
--- Wind Hub UI v15: чёрный премиум, вкладки слева, карточки в одну колонку
+-- Wind Hub UI v16: чёрный премиум, вкладки слева, карточки в одну колонку
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 
-local Library = { Version = 15 }
+local Library = { Version = 16 }
 
 local THEME = {
     bg        = Color3.fromRGB(0, 0, 0),
@@ -34,14 +33,9 @@ local ICONS = {
     ["chevron-down"] = { 16898612819, Vector2.new(196, 918) },
 }
 
-local TWEEN = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-
-local function move(obj, props, animate)
-    if animate then
-        TweenService:Create(obj, TWEEN, props):Play()
-    else
-        for k, v in pairs(props) do obj[k] = v end
-    end
+-- свойства меняются сразу, без анимаций
+local function move(obj, props)
+    for k, v in pairs(props) do obj[k] = v end
 end
 
 local function font(weight)
@@ -75,16 +69,6 @@ local function gradient(obj, a, b, rotation)
     return new("UIGradient", {
         Color = ColorSequence.new(a or THEME.gradA, b or THEME.gradB), Rotation = rotation or 0,
     }, obj)
-end
-
--- кнопка слегка "вжимается" при нажатии
-local function pressable(button, target)
-    local obj = target or button
-    local s = obj:FindFirstChildOfClass("UIScale") or new("UIScale", {}, obj)
-    local function to(v) move(s, { Scale = v }, true) end
-    button.InputBegan:Connect(function(input) if isPress(input) then to(0.97) end end)
-    button.InputEnded:Connect(function(input) if isPress(input) then to(1) end end)
-    button.MouseLeave:Connect(function() to(1) end)
 end
 
 local function icon(parent, name, size, position, color)
@@ -379,7 +363,7 @@ function Library:CreateWindow(opts)
     })
     label(header, {
         Position = UDim2.fromOffset(26, 37), Size = UDim2.fromOffset(260, 16),
-        Text = subtitle, TextSize = 11, TextColor3 = THEME.dim,
+        Text = subtitle .. "  v" .. Library.Version, TextSize = 11, TextColor3 = THEME.dim,
     })
 
     local function headerButton(offset)
@@ -444,7 +428,6 @@ function Library:CreateWindow(opts)
         nick.Text = hidden and "Скрыто" or lp.Name
         nick.TextColor3 = hidden and THEME.dim or THEME.text
     end
-    pressable(profile)
     profile.MouseEnter:Connect(function() move(profile, { BackgroundTransparency = 0 }, true) end)
     profile.MouseLeave:Connect(function() move(profile, { BackgroundTransparency = 1 }, true) end)
     profile.Activated:Connect(function()
@@ -635,7 +618,6 @@ function Library:CreateWindow(opts)
             draw(state, true)
             if o.Callback then task.spawn(o.Callback, state) end
         end
-        pressable(head, frame)
         head.Activated:Connect(function() api:Set(not state) end)
         return item
     end
@@ -651,7 +633,6 @@ function Library:CreateWindow(opts)
             Size = UDim2.fromScale(1, 1), Text = o.Title, FontFace = font(Enum.FontWeight.Bold),
             TextXAlignment = Enum.TextXAlignment.Center,
         })
-        pressable(btn, text)
         -- при наведении градиент плавно смещается
         btn.MouseEnter:Connect(function() move(grad, { Offset = Vector2.new(0.25, 0) }, true) end)
         btn.MouseLeave:Connect(function() move(grad, { Offset = Vector2.zero }, true) end)
@@ -842,33 +823,8 @@ function Library:CreateWindow(opts)
         return makeApi(function() return tab end)
     end
 
-    local notes = new("Frame", {
-        Size = UDim2.new(0, 270, 1, -20), Position = UDim2.new(1, -280, 0, 10),
-        BackgroundTransparency = 1,
-    }, gui)
-    new("UIListLayout", {
-        Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Bottom,
-    }, notes)
-
-    function Window:Notify(o)
-        local holder = new("Frame", {
-            Size = UDim2.new(1, 0, 0, 58), BackgroundTransparency = 1,
-        }, notes)
-        local n = new("TextLabel", {
-            Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(300, 0),
-            BackgroundColor3 = THEME.bg, BorderSizePixel = 0, FontFace = font(), TextSize = 12,
-            TextColor3 = THEME.text, TextWrapped = true,
-            Text = (o.Title or "") .. "\n" .. (o.Content or ""),
-        }, holder)
-        corner(n, 13)
-        gradient(stroke(n, Color3.new(1, 1, 1)))
-        move(n, { Position = UDim2.fromOffset(0, 0) }, true)
-        task.delay(o.Duration or 4, function()
-            move(n, { Position = UDim2.fromOffset(300, 0) }, true)
-            task.wait(0.25)
-            holder:Destroy()
-        end)
-    end
+    -- сообщения отключены
+    function Window:Notify() end
 
     -- кнопка возврата: на телефоне всегда, на ПК после сворачивания
     local touchOnly = UIS.TouchEnabled and not UIS.KeyboardEnabled
