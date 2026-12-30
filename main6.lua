@@ -18,6 +18,8 @@ local THEME = {
     text      = Color3.fromRGB(244, 244, 246),
     dim       = Color3.fromRGB(112, 112, 118),
     value     = Color3.fromRGB(116, 222, 140),
+    gradA     = Color3.fromRGB(92, 112, 255),
+    gradB     = Color3.fromRGB(172, 92, 246),
 }
 
 local WIDTH, HEIGHT = 686, 450
@@ -43,7 +45,7 @@ local function move(obj, props, animate)
 end
 
 local function font(weight)
-    return Font.new("rbxasset://fonts/families/GothamSSm.json", weight or Enum.FontWeight.Medium)
+    return Font.new("rbxasset://fonts/families/Montserrat.json", weight or Enum.FontWeight.Medium)
 end
 
 local function new(class, props, parent)
@@ -62,6 +64,26 @@ local function stroke(obj, color, transparency)
         Color = color or THEME.stroke, Thickness = 1, Transparency = transparency or 0,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     }, obj)
+end
+
+local function isPress(input)
+    return input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch
+end
+
+local function gradient(obj, a, b, rotation)
+    return new("UIGradient", {
+        Color = ColorSequence.new(a or THEME.gradA, b or THEME.gradB), Rotation = rotation or 0,
+    }, obj)
+end
+
+-- кнопка слегка "вжимается" при нажатии
+local function pressable(button, target)
+    local s = new("UIScale", {}, target or button)
+    local function to(v) move(s, { Scale = v }, true) end
+    button.InputBegan:Connect(function(input) if isPress(input) then to(0.97) end end)
+    button.InputEnded:Connect(function(input) if isPress(input) then to(1) end end)
+    button.MouseLeave:Connect(function() to(1) end)
 end
 
 local function icon(parent, name, size, position, color)
@@ -97,11 +119,6 @@ local function guiParent()
     return Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
-local function isPress(input)
-    return input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch
-end
-
 local function isMove(input)
     return input.UserInputType == Enum.UserInputType.MouseMovement
         or input.UserInputType == Enum.UserInputType.Touch
@@ -134,7 +151,8 @@ local function makeSlider(holder, o, page, connect)
         BackgroundColor3 = THEME.off, BorderSizePixel = 0,
     }, hit)
     corner(bar, 2)
-    local fill = new("Frame", { BackgroundColor3 = THEME.accent, BorderSizePixel = 0 }, bar)
+    local fill = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, bar)
+    gradient(fill)
     corner(fill, 2)
     local knob = new("Frame", {
         Size = UDim2.fromOffset(18, 12), AnchorPoint = Vector2.new(0.5, 0.5),
@@ -204,13 +222,15 @@ local function makeSwitch(parent)
     }, parent)
     corner(box, 11)
     local border = stroke(box, THEME.knobOff, 0.5)
+    local grad = gradient(box)
     local knob = new("Frame", { Size = UDim2.fromOffset(28, 16), BorderSizePixel = 0 }, box)
     corner(knob, 8)
     return function(state, animate)
-        move(box, { BackgroundColor3 = state and THEME.accent or THEME.off }, animate)
+        grad.Enabled = state
+        move(box, { BackgroundColor3 = state and Color3.new(1, 1, 1) or THEME.off }, animate)
         move(border, { Transparency = state and 1 or 0.5 }, animate)
         move(knob, {
-            BackgroundColor3 = state and THEME.bg or THEME.knobOff,
+            BackgroundColor3 = state and Color3.new(1, 1, 1) or THEME.knobOff,
             Position = UDim2.fromOffset(state and 21 or 3, 3),
         }, animate)
     end
@@ -319,11 +339,13 @@ function Library:CreateWindow(opts)
     stroke(main, THEME.stroke, 0.35)
 
     local scale = new("UIScale", {}, main)
+    local fitScale = 1
     local camera = workspace.CurrentCamera
     local function fit()
         local view = camera and camera.ViewportSize
         if view and view.X > 0 then
-            scale.Scale = math.min(1, (view.X - 20) / WIDTH, (view.Y - 20) / HEIGHT)
+            fitScale = math.min(1, (view.X - 20) / WIDTH, (view.Y - 20) / HEIGHT)
+            scale.Scale = fitScale
         end
     end
     fit()
@@ -376,34 +398,79 @@ function Library:CreateWindow(opts)
     end)
 
     -- ===== Боковая панель =====
+    local pill = new("Frame", {
+        Position = UDim2.fromOffset(14, HEADER + 8), Size = UDim2.fromOffset(192, 40),
+        BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Visible = false,
+    }, main)
+    corner(pill, 13)
+    gradient(pill, Color3.fromRGB(42, 48, 98), Color3.fromRGB(52, 32, 76))
+    local pillStroke = stroke(pill, Color3.new(1, 1, 1), 0.45)
+    gradient(pillStroke)
+
     local sidebar = new("ScrollingFrame", {
         Position = UDim2.fromOffset(14, HEADER + 8), Size = UDim2.fromOffset(192, HEIGHT - HEADER - FOOTER - 12),
         BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0,
-        CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 2,
     }, main)
     new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, sidebar)
 
     local lp = Players.LocalPlayer
-    local avatar = new("ImageLabel", {
-        Size = UDim2.fromOffset(34, 34), Position = UDim2.new(0, 16, 1, -48),
-        BackgroundColor3 = THEME.card, BorderSizePixel = 0,
+    local profile = new("TextButton", {
+        Size = UDim2.fromOffset(192, 46), Position = UDim2.new(0, 14, 1, -54),
+        BackgroundColor3 = THEME.card, BackgroundTransparency = 1, BorderSizePixel = 0,
+        Text = "", AutoButtonColor = false,
     }, main)
+    corner(profile, 13)
+    local avatar = new("ImageLabel", {
+        Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(6, 6),
+        BackgroundColor3 = THEME.card, BorderSizePixel = 0,
+    }, profile)
     corner(avatar, 17)
-    label(main, {
-        Position = UDim2.new(0, 60, 1, -48), Size = UDim2.fromOffset(145, 34), Text = lp.DisplayName,
+    gradient(stroke(avatar, Color3.new(1, 1, 1)), nil, nil, 45)
+    local mask = label(avatar, {
+        Size = UDim2.fromScale(1, 1), Text = "?", TextSize = 16, Visible = false,
+        FontFace = font(Enum.FontWeight.Bold), TextXAlignment = Enum.TextXAlignment.Center,
     })
+    local nick = label(profile, {
+        Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -56, 1, 0), Text = lp.Name,
+    })
+    local hidden, avatarImage = false, ""
+    local function drawProfile()
+        avatar.Image = hidden and "" or avatarImage
+        mask.Visible = hidden
+        nick.Text = hidden and "Скрыто" or lp.Name
+        nick.TextColor3 = hidden and THEME.dim or THEME.text
+        nick.TextTransparency = 1
+        nick.Position = UDim2.fromOffset(60, 0)
+        move(nick, { TextTransparency = 0, Position = UDim2.fromOffset(50, 0) }, true)
+    end
+    pressable(profile)
+    profile.MouseEnter:Connect(function() move(profile, { BackgroundTransparency = 0 }, true) end)
+    profile.MouseLeave:Connect(function() move(profile, { BackgroundTransparency = 1 }, true) end)
+    profile.Activated:Connect(function()
+        hidden = not hidden
+        drawProfile()
+    end)
     task.spawn(function()
         local ok, image = pcall(function()
             return Players:GetUserThumbnailAsync(lp.UserId,
                 Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
         end)
-        if ok and avatar.Parent then avatar.Image = image end
+        if ok and avatar.Parent then
+            avatarImage = image
+            if not hidden then avatar.Image = image end
+        end
     end)
 
     local pageH = HEIGHT - HEADER - 8
     local pages = new("Frame", {
         Position = UDim2.fromOffset(SIDEBAR, HEADER), Size = UDim2.fromOffset(WIDTH - SIDEBAR - 14, pageH),
         BackgroundTransparency = 1, ClipsDescendants = true,
+    }, main)
+
+    local veil = new("Frame", {
+        Position = pages.Position, Size = pages.Size, BackgroundColor3 = THEME.bg,
+        BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 4,
     }, main)
 
     -- мягкое затухание снизу
@@ -463,28 +530,34 @@ function Library:CreateWindow(opts)
     end
 
     local function select(tab)
+        if current == tab then return end
+        local first = current == nil
         current = tab
         for _, t in ipairs(tabs) do
             local active = t == tab
             t.page.Visible = active
-            t.button.BackgroundTransparency = active and 0 or 1
-            t.border.Enabled = active
-            t.text.TextColor3 = active and THEME.text or THEME.dim
+            move(t.text, {
+                TextColor3 = active and THEME.text or THEME.dim,
+                Position = UDim2.fromOffset(active and 18 or 12, 0),
+            }, not first)
         end
+        pill.Visible = true
+        move(pill, { Position = UDim2.fromOffset(14, HEADER + 8 + (tab.index - 1) * 42) }, not first)
         search.Text = ""
         relayout()
+        -- новая страница выезжает снизу и проявляется
+        tab.page.Position = UDim2.fromOffset(0, 24)
+        veil.BackgroundTransparency = 0
+        move(tab.page, { Position = UDim2.fromOffset(0, 0) }, true)
+        move(veil, { BackgroundTransparency = 1 }, true)
     end
 
     connect(search:GetPropertyChangedSignal("Text"), function() relayout() end)
 
     local function addTab(name)
         local button = new("TextButton", {
-            Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = THEME.tabActive, BorderSizePixel = 0,
-            BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = #tabs + 1,
+            Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, LayoutOrder = #tabs + 1,
         }, sidebar)
-        corner(button, 13)
-        local border = stroke(button, THEME.stroke, 0.4)
-        border.Enabled = false
         local text = label(button, {
             Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -20, 1, 0),
             Text = name, TextColor3 = THEME.dim, TextSize = 14,
@@ -495,9 +568,15 @@ function Library:CreateWindow(opts)
             CanvasSize = UDim2.new(), Visible = false,
         }, pages)
 
-        local tab = { button = button, border = border, page = page, items = {}, text = text }
+        local tab = { page = page, items = {}, text = text, index = #tabs + 1 }
         table.insert(tabs, tab)
         button.Activated:Connect(function() select(tab) end)
+        button.MouseEnter:Connect(function()
+            if current ~= tab then move(text, { TextColor3 = THEME.text }, true) end
+        end)
+        button.MouseLeave:Connect(function()
+            if current ~= tab then move(text, { TextColor3 = THEME.dim }, true) end
+        end)
         if not current then select(tab) end
         return tab
     end
@@ -571,11 +650,25 @@ function Library:CreateWindow(opts)
     end
 
     local function buttonCard(tab, o, extra, after)
-        local btn, item = card(tab, "TextButton", function() return o.Title end, extra, after)
-        label(btn, {
-            Size = UDim2.fromScale(1, 1), Text = o.Title,
+        local btn = new("TextButton", {
+            BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Text = "",
+            AutoButtonColor = false, ClipsDescendants = true,
+        }, tab.page)
+        corner(btn, 13)
+        local grad = gradient(btn)
+        local text = label(btn, {
+            Size = UDim2.fromScale(1, 1), Text = o.Title, FontFace = font(Enum.FontWeight.Bold),
             TextXAlignment = Enum.TextXAlignment.Center,
         })
+        pressable(btn, text)
+        -- при наведении градиент плавно смещается
+        btn.MouseEnter:Connect(function() move(grad, { Offset = Vector2.new(0.25, 0) }, true) end)
+        btn.MouseLeave:Connect(function() move(grad, { Offset = Vector2.zero }, true) end)
+        local item = { frame = btn, height = CARD_H, name = function() return o.Title end }
+        if extra then
+            for k, v in pairs(extra) do item[k] = v end
+        end
+        addItem(tab, item, after)
         btn.Activated:Connect(function()
             if o.Callback then task.spawn(o.Callback) end
         end)
@@ -766,14 +859,23 @@ function Library:CreateWindow(opts)
     }, notes)
 
     function Window:Notify(o)
-        local n = new("TextLabel", {
-            Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = THEME.bg, BorderSizePixel = 0,
-            FontFace = font(), TextSize = 12, TextColor3 = THEME.text, TextWrapped = true,
-            Text = (o.Title or "") .. "\n" .. (o.Content or ""),
+        local holder = new("Frame", {
+            Size = UDim2.new(1, 0, 0, 58), BackgroundTransparency = 1,
         }, notes)
+        local n = new("TextLabel", {
+            Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(300, 0),
+            BackgroundColor3 = THEME.bg, BorderSizePixel = 0, FontFace = font(), TextSize = 12,
+            TextColor3 = THEME.text, TextWrapped = true,
+            Text = (o.Title or "") .. "\n" .. (o.Content or ""),
+        }, holder)
         corner(n, 13)
-        stroke(n)
-        task.delay(o.Duration or 4, function() n:Destroy() end)
+        gradient(stroke(n, Color3.new(1, 1, 1)))
+        move(n, { Position = UDim2.fromOffset(0, 0) }, true)
+        task.delay(o.Duration or 4, function()
+            move(n, { Position = UDim2.fromOffset(300, 0) }, true)
+            task.wait(0.25)
+            holder:Destroy()
+        end)
     end
 
     -- кнопка возврата: на телефоне всегда, на ПК после сворачивания
@@ -788,10 +890,23 @@ function Library:CreateWindow(opts)
     corner(opener, 13)
     stroke(opener)
 
+    local shown, visToken = main.Visible, 0
     function Window:SetVisible(v)
-        main.Visible = v == true
-        if main.Visible then minimized = false end
-        opener.Visible = not main.Visible and (touchOnly or minimized)
+        shown = v == true
+        visToken += 1
+        local token = visToken
+        if shown then
+            minimized = false
+            if not main.Visible then scale.Scale = fitScale * 0.9 end
+            main.Visible = true
+            move(scale, { Scale = fitScale }, true)
+        else
+            move(scale, { Scale = fitScale * 0.9 }, true)
+            task.delay(0.15, function()
+                if token == visToken then main.Visible = false end
+            end)
+        end
+        opener.Visible = not shown and (touchOnly or minimized)
     end
     function Window:Destroy() gui:Destroy() end
 
@@ -823,7 +938,7 @@ function Library:CreateWindow(opts)
     end)
     connect(UIS.InputBegan, function(input)
         if input.KeyCode == toggleKey and not capturing and not UIS:GetFocusedTextBox() then
-            Window:SetVisible(not main.Visible)
+            Window:SetVisible(not shown)
         end
     end)
 
