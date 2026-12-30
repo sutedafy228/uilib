@@ -1,4 +1,4 @@
--- Wind Hub UI v19: серые функции, ровные связанные блоки, профиль левее
+-- Wind Hub UI v20: серые функции, ровные связанные блоки, профиль левее
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -328,13 +328,32 @@ local function makeDropdown(frame, o, onResize)
 
     local list = new("Frame", {
         Position = UDim2.fromOffset(8, CARD_H),
-        Size = UDim2.new(1, -16, 0, 0),
+        Size = UDim2.new(1, -16, 0, listHeight),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ClipsDescendants = true,
         Visible = false,
         ZIndex = frame.ZIndex + 2,
     }, frame)
+
+    -- Открытие и закрытие: фон карточки и список двигаются одним tween.
+    local function setOpen(state)
+        open = state
+        animationToken += 1
+        local token = animationToken
+        move(arrow, { Rotation = open and 180 or 0 }, true, 0.22)
+        if open then
+            list.Visible = true
+            onResize(CARD_H + listHeight + 8)
+        else
+            onResize(CARD_H)
+            task.delay(0.23, function()
+                if animationToken == token and not open and frame.Parent then
+                    list.Visible = false
+                end
+            end)
+        end
+    end
 
     local options = {}
     local function redraw()
@@ -396,45 +415,12 @@ local function makeDropdown(frame, o, onResize)
                 else task.spawn(o.Callback, v) end
             end
 
-            if not multi then
-                open = false
-                animationToken += 1
-                local token = animationToken
-                move(list, { Size = UDim2.new(1, -16, 0, 0) }, true, 0.18)
-                move(arrow, { Rotation = 0 }, true, 0.18)
-                task.delay(0.19, function()
-                    if animationToken == token and not open and frame.Parent then
-                        list.Visible = false
-                        onResize(CARD_H)
-                    end
-                end)
-            end
+            if not multi then setOpen(false) end
         end)
     end
 
     head.Activated:Connect(function()
-        if #values == 0 then return end
-
-        open = not open
-        animationToken += 1
-        local token = animationToken
-
-        if open then
-            onResize(CARD_H + listHeight + 8)
-            list.Visible = true
-            list.Size = UDim2.new(1, -16, 0, 0)
-            move(list, { Size = UDim2.new(1, -16, 0, listHeight) }, true, 0.22)
-            move(arrow, { Rotation = 180 }, true, 0.22)
-        else
-            move(list, { Size = UDim2.new(1, -16, 0, 0) }, true, 0.18)
-            move(arrow, { Rotation = 0 }, true, 0.18)
-            task.delay(0.19, function()
-                if animationToken == token and not open and frame.Parent then
-                    list.Visible = false
-                    onResize(CARD_H)
-                end
-            end)
-        end
+        if #values > 0 then setOpen(not open) end
     end)
 
     redraw()
@@ -494,7 +480,7 @@ function Library:CreateWindow(opts)
         Text = title, TextSize = 19,
     })
     label(header, {
-        Position = UDim2.fromOffset(14, 37), Size = UDim2.fromOffset(260, 16),
+        Position = UDim2.fromOffset(24, 37), Size = UDim2.fromOffset(260, 16),
         Text = subtitle, TextSize = 11, TextColor3 = THEME.dim,
     })
 
@@ -551,8 +537,8 @@ function Library:CreateWindow(opts)
         FontFace = font(Enum.FontWeight.Bold), TextXAlignment = Enum.TextXAlignment.Center,
     })
     local nick = label(profile, {
-        Position = UDim2.fromOffset(44, 0),
-        Size = UDim2.new(1, -52, 1, 0),
+        Position = UDim2.fromOffset(50, 0),
+        Size = UDim2.new(1, -58, 1, 0),
         Text = lp.Name,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -591,6 +577,14 @@ function Library:CreateWindow(opts)
     local tabs, current = {}, nil
     local capturing = false
 
+    local function joined(items, i)
+        local a, b = items[i], items[i + 1]
+        if not a or not b or a.group == nil or a.group ~= b.group then return false end
+        local after = items[i + 2]
+        local lastButton = b.isButton and (not after or after.group ~= b.group)
+        return not lastButton
+    end
+
     local function relayout(animate)
         if not current then return end
         local y, pinned = 0, {}
@@ -605,16 +599,14 @@ function Library:CreateWindow(opts)
                             TextColor3 = THEME.dim, TextSize = 12,
                         })
                     end
-                    item.headerLabel.Position = UDim2.fromOffset(12, y + 4)
+                    move(item.headerLabel, { Position = UDim2.fromOffset(12, y + 4) }, animate)
                     y = y + SECTION_H
                 end
                 move(item.frame, {
                     Position = UDim2.fromOffset(1, y), Size = UDim2.new(1, -10, 0, item.height),
                 }, animate)
-                local nextItem = current.items[i + 1]
-                local continuesGroup = item.group ~= nil and nextItem ~= nil and nextItem.group == item.group
-                local previousItem = current.items[i - 1]
-                local continuesFromAbove = item.group ~= nil and previousItem ~= nil and previousItem.group == item.group
+                local continuesGroup = joined(current.items, i)
+                local continuesFromAbove = joined(current.items, i - 1)
 
                 if item.cornerObject then
                     item.cornerObject.CornerRadius = UDim.new(0, 13)
@@ -766,7 +758,7 @@ function Library:CreateWindow(opts)
             Size = UDim2.fromScale(1, 1), Text = o.Title, FontFace = font(Enum.FontWeight.Bold),
             TextXAlignment = Enum.TextXAlignment.Center,
         })
-        local item = { frame = btn, cornerObject = btnCorner, height = CARD_H, name = function() return o.Title end }
+        local item = { isButton = true, frame = btn, cornerObject = btnCorner, height = CARD_H, name = function() return o.Title end }
         if extra then
             for k, v in pairs(extra) do item[k] = v end
         end
