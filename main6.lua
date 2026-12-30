@@ -1,15 +1,15 @@
--- Wind Hub UI v14: чёрный премиум, вкладки слева, карточки в одну колонку
+-- Wind Hub UI v15: чёрный премиум, вкладки слева, карточки в одну колонку
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
-local Library = { Version = 14 }
+local Library = { Version = 15 }
 
 local THEME = {
     bg        = Color3.fromRGB(0, 0, 0),
     card      = Color3.fromRGB(28, 28, 30),
-    cardA     = Color3.fromRGB(30, 30, 36),
-    cardB     = Color3.fromRGB(48, 38, 80),
+    cardA     = Color3.fromRGB(27, 27, 29),
+    cardB     = Color3.fromRGB(34, 34, 36),
     inner     = Color3.fromRGB(16, 16, 18),
     stroke    = Color3.fromRGB(46, 46, 49),
     tabActive = Color3.fromRGB(30, 30, 32),
@@ -19,8 +19,8 @@ local THEME = {
     text      = Color3.fromRGB(244, 244, 246),
     dim       = Color3.fromRGB(112, 112, 118),
     value     = Color3.fromRGB(116, 222, 140),
-    gradA     = Color3.fromRGB(92, 112, 255),
-    gradB     = Color3.fromRGB(172, 92, 246),
+    gradA     = Color3.fromRGB(236, 236, 238),
+    gradB     = Color3.fromRGB(206, 206, 210),
 }
 
 local WIDTH, HEIGHT = 686, 450
@@ -30,7 +30,6 @@ local FOOTER = 58
 local CARD_H, GAP_Y, SECTION_H = 44, 5, 30
 
 local ICONS = {
-    ["search"] = { 16898613699, Vector2.new(918, 857) },
     ["x"] = { 16898613869, Vector2.new(869, 906) },
     ["chevron-down"] = { 16898612819, Vector2.new(196, 918) },
 }
@@ -249,7 +248,7 @@ local function makeSwitch(parent)
         move(box, { BackgroundColor3 = state and Color3.new(1, 1, 1) or THEME.off }, animate)
         move(border, { Transparency = state and 1 or 0.5 }, animate)
         move(knob, {
-            BackgroundColor3 = state and Color3.new(1, 1, 1) or THEME.knobOff,
+            BackgroundColor3 = state and THEME.card or THEME.knobOff,
             Position = UDim2.fromOffset(state and 21 or 3, 3),
         }, animate)
     end
@@ -401,28 +400,13 @@ function Library:CreateWindow(opts)
         Size = UDim2.fromOffset(12, 2), Position = UDim2.new(0.5, -6, 0.5, -1),
         BackgroundColor3 = THEME.dim, BorderSizePixel = 0,
     }, minimize)
-    local searchButton = headerButton(-112)
-    icon(searchButton, "search", 16, UDim2.fromScale(0.5, 0.5), THEME.dim)
-
-    local search = new("TextBox", {
-        Position = UDim2.new(1, -302, 0, 19), Size = UDim2.fromOffset(182, 28),
-        BackgroundColor3 = THEME.card, BorderSizePixel = 0, Text = "", PlaceholderText = "Search",
-        PlaceholderColor3 = THEME.dim, TextColor3 = THEME.text, FontFace = font(),
-        TextSize = 12, ClearTextOnFocus = false, Visible = false,
-    }, header)
-    corner(search, 9)
-    searchButton.Activated:Connect(function()
-        search.Visible = not search.Visible
-        if search.Visible then search:CaptureFocus() else search.Text = "" end
-    end)
-
     -- ===== Боковая панель =====
     local pill = new("Frame", {
         Position = UDim2.fromOffset(14, HEADER + 8), Size = UDim2.fromOffset(192, 40),
         BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Visible = false,
     }, main)
     corner(pill, 13)
-    gradient(pill, Color3.fromRGB(42, 48, 98), Color3.fromRGB(52, 32, 76))
+    gradient(pill, Color3.fromRGB(28, 28, 30), Color3.fromRGB(36, 36, 38))
     local pillStroke = stroke(pill, Color3.new(1, 1, 1), 0.45)
     gradient(pillStroke)
 
@@ -451,26 +435,14 @@ function Library:CreateWindow(opts)
         FontFace = font(Enum.FontWeight.Bold), TextXAlignment = Enum.TextXAlignment.Center,
     })
     local nick = label(profile, {
-        Position = UDim2.fromOffset(50, 7), Size = UDim2.new(1, -56, 0, 17), Text = lp.DisplayName,
-    })
-    local userName = label(profile, {
-        Position = UDim2.fromOffset(50, 24), Size = UDim2.new(1, -56, 0, 15), Text = "@" .. lp.Name,
-        TextSize = 10, TextColor3 = THEME.dim,
+        Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -56, 1, 0), Text = lp.Name,
     })
     local hidden, avatarImage = false, ""
     local function drawProfile()
         avatar.Image = hidden and "" or avatarImage
         mask.Visible = hidden
-        nick.Text = hidden and "Скрыто" or lp.DisplayName
-        userName.Text = hidden and "@скрыт" or ("@" .. lp.Name)
+        nick.Text = hidden and "Скрыто" or lp.Name
         nick.TextColor3 = hidden and THEME.dim or THEME.text
-        for _, item in ipairs({ { nick, 7 }, { userName, 24 } }) do
-            item[1].TextTransparency = 1
-            item[1].Position = UDim2.fromOffset(62, item[2])
-            move(item[1], { TextTransparency = 0, Position = UDim2.fromOffset(50, item[2]) }, true)
-        end
-        avatar.Rotation = -180
-        move(avatar, { Rotation = 0 }, true)
     end
     pressable(profile)
     profile.MouseEnter:Connect(function() move(profile, { BackgroundTransparency = 0 }, true) end)
@@ -516,17 +488,11 @@ function Library:CreateWindow(opts)
 
     local function relayout(animate)
         if not current then return end
-        local query = search.Text:lower()
-        local function matches(text) return text:lower():find(query, 1, true) ~= nil end
         local y, pinned = 0, {}
         for _, item in ipairs(current.items) do
-            local visible = query == "" or matches(item.name())
-                or (item.group ~= nil and matches(item.group()))
-            item.frame.Visible = visible
-            if item.headerLabel then item.headerLabel.Visible = visible end
-            if visible and item.pinned then
+            if item.pinned then
                 table.insert(pinned, item)
-            elseif visible then
+            else
                 if item.header then
                     if not item.headerLabel then
                         item.headerLabel = label(current.page, {
@@ -557,26 +523,6 @@ function Library:CreateWindow(opts)
         current.page.CanvasSize = UDim2.fromOffset(0, y + 30)
     end
 
-    local switchId = 0
-    local popInfo = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-
-    -- карточки появляются по очереди сверху вниз
-    local function popIn(tab)
-        switchId = switchId + 1
-        local id = switchId
-        for i, item in ipairs(tab.items) do
-            local s = item.frame:FindFirstChildOfClass("UIScale") or new("UIScale", {}, item.frame)
-            s.Scale = 0.82
-            task.delay(math.min(i - 1, 9) * 0.04, function()
-                if id == switchId then
-                    TweenService:Create(s, popInfo, { Scale = 1 }):Play()
-                else
-                    s.Scale = 1
-                end
-            end)
-        end
-    end
-
     local function select(tab)
         if current == tab then return end
         local first = current == nil
@@ -591,17 +537,13 @@ function Library:CreateWindow(opts)
         end
         pill.Visible = true
         move(pill, { Position = UDim2.fromOffset(14, HEADER + 8 + (tab.index - 1) * 42) }, not first)
-        search.Text = ""
         relayout()
         -- новая страница выезжает сбоку и проявляется
         tab.page.Position = UDim2.fromOffset(40, 0)
         veil.BackgroundTransparency = 0
         move(tab.page, { Position = UDim2.fromOffset(0, 0) }, true)
         move(veil, { BackgroundTransparency = 1 }, true)
-        popIn(tab)
     end
-
-    connect(search:GetPropertyChangedSignal("Text"), function() relayout() end)
 
     local function addTab(name)
         local button = new("TextButton", {
@@ -704,7 +646,7 @@ function Library:CreateWindow(opts)
             AutoButtonColor = false, ClipsDescendants = true,
         }, tab.page)
         corner(btn, 13)
-        local grad = gradient(btn)
+        local grad = gradient(btn, THEME.cardA, THEME.cardB, 8)
         local text = label(btn, {
             Size = UDim2.fromScale(1, 1), Text = o.Title, FontFace = font(Enum.FontWeight.Bold),
             TextXAlignment = Enum.TextXAlignment.Center,
@@ -930,7 +872,6 @@ function Library:CreateWindow(opts)
 
     -- кнопка возврата: на телефоне всегда, на ПК после сворачивания
     local touchOnly = UIS.TouchEnabled and not UIS.KeyboardEnabled
-    local minimized = false
     local opener = new("TextButton", {
         Size = UDim2.fromOffset(104, 34), Position = UDim2.new(0, 10, 0.5, -17),
         BackgroundColor3 = THEME.bg, BorderSizePixel = 0, Text = title,
@@ -946,7 +887,6 @@ function Library:CreateWindow(opts)
         visToken += 1
         local token = visToken
         if shown then
-            minimized = false
             if not main.Visible then scale.Scale = fitScale * 0.9 end
             main.Visible = true
             move(scale, { Scale = fitScale }, true)
@@ -956,13 +896,12 @@ function Library:CreateWindow(opts)
                 if token == visToken then main.Visible = false end
             end)
         end
-        opener.Visible = not shown and (touchOnly or minimized)
+        opener.Visible = not shown and touchOnly
     end
     function Window:Destroy() gui:Destroy() end
 
     opener.Activated:Connect(function() Window:SetVisible(true) end)
     minimize.Activated:Connect(function()
-        minimized = true
         Window:SetVisible(false)
     end)
     close.Activated:Connect(function()
