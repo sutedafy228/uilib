@@ -21,30 +21,52 @@ local THEME = {
     value     = Color3.fromRGB(116, 222, 140),
     gradA     = Color3.fromRGB(31, 31, 33),
     gradB     = Color3.fromRGB(27, 27, 29),
+    -- Единый фон функций, как у активной вкладки Info.
     categoryA = Color3.fromRGB(30, 30, 32),
-    categoryB = Color3.fromRGB(36, 36, 38),
+    categoryB = Color3.fromRGB(30, 30, 32),
 }
 
 local WIDTH, HEIGHT = 686, 450
 local HEADER = 68
 local SIDEBAR = 222
 local FOOTER = 58
-local CARD_H, GAP_Y, SECTION_H = 44, 5, 30
+local CARD_H, GAP_Y, SECTION_H = 44, 9, 30
 
 local ICONS = {
     ["x"] = { 16898613869, Vector2.new(869, 906) },
     ["chevron-down"] = { 16898612819, Vector2.new(196, 918) },
 }
 
--- Единая плавная анимация интерфейса
-local function move(obj, props, animate)
+-- Единая плавная анимация. Предыдущий tween отменяется, чтобы
+-- повторные нажатия не создавали конфликтующих анимаций.
+local activeTweens = setmetatable({}, { __mode = "k" })
+local function move(obj, props, animate, duration)
     if not obj or not obj.Parent then return end
+
+    local previous = activeTweens[obj]
+    if previous then
+        pcall(function() previous:Cancel() end)
+        activeTweens[obj] = nil
+    end
+
     if animate then
         local ok, tween = pcall(function()
-            return TweenService:Create(obj, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), props)
+            return TweenService:Create(
+                obj,
+                TweenInfo.new(duration or 0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+                props
+            )
         end)
-        if ok and tween then tween:Play() return end
+        if ok and tween then
+            activeTweens[obj] = tween
+            tween.Completed:Connect(function()
+                if activeTweens[obj] == tween then activeTweens[obj] = nil end
+            end)
+            tween:Play()
+            return
+        end
     end
+
     for k, v in pairs(props) do obj[k] = v end
 end
 
@@ -212,18 +234,15 @@ end
 
 -- градиент на карточке и цветная рамка при наведении
 local function decorate(frame)
-    local shade, bright = THEME.categoryA, THEME.categoryB
+    local shade = THEME.categoryA
     frame.BackgroundColor3 = shade
-    gradient(frame, THEME.categoryA, THEME.categoryB, 0)
-    local line = stroke(frame, bright, 0.94)
-    gradient(line)
+    gradient(frame, shade, shade, 0)
+    local line = stroke(frame, THEME.categoryB, 0.94)
     frame.MouseEnter:Connect(function()
-        move(frame, { BackgroundColor3 = bright }, true)
-        move(line, { Transparency = 0.94 })
+        move(line, { Transparency = 0.82 }, true, 0.16)
     end)
     frame.MouseLeave:Connect(function()
-        move(frame, { BackgroundColor3 = shade }, true)
-        move(line, { Transparency = 0.94 })
+        move(line, { Transparency = 0.94 }, true, 0.16)
     end)
 end
 
@@ -250,88 +269,171 @@ local function makeSwitch(parent)
     end
 end
 
--- общая логика выпадающего списка (внутри своей карточки)
+-- Выпадающий список с плавным раскрытием и закрытием.
+-- Высота карточки уменьшается только после завершения анимации закрытия.
 local function makeDropdown(frame, o, onResize)
     local multi = o.Multi == true
+    local values = o.Values or {}
     local selected = {}
+
     if multi then
         for _, v in ipairs(o.Value or {}) do selected[v] = true end
-    elseif o.Value then
+    elseif o.Value ~= nil then
         selected[o.Value] = true
     end
+
     local function chosen()
         local out = {}
-        for _, v in ipairs(o.Values) do
+        for _, v in ipairs(values) do
             if selected[v] then table.insert(out, v) end
         end
         return out
     end
 
     local open = false
+    local animationToken = 0
+    local rowHeight, rowGap = 30, 5
+    local listHeight = #values > 0 and (#values * rowHeight + (#values - 1) * rowGap) or 0
+
     local head = new("TextButton", {
-        Size = UDim2.new(1, 0, 0, CARD_H), BackgroundTransparency = 1, Text = "",
+        Size = UDim2.new(1, 0, 0, CARD_H),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = frame.ZIndex + 1,
     }, frame)
+
     label(head, {
-        Position = UDim2.fromOffset(16, 0), Size = UDim2.new(0, 110, 1, 0), Text = o.Title,
+        Position = UDim2.fromOffset(16, 0),
+        Size = UDim2.new(0, 110, 1, 0),
+        Text = o.Title,
+        ZIndex = head.ZIndex + 1,
     })
+
     local value = label(head, {
-        Position = UDim2.fromOffset(128, 0), Size = UDim2.new(1, -168, 1, 0),
-        TextSize = 12, TextColor3 = Color3.fromRGB(165, 165, 170),
+        Position = UDim2.fromOffset(128, 0),
+        Size = UDim2.new(1, -168, 1, 0),
+        TextSize = 12,
+        TextColor3 = Color3.fromRGB(165, 165, 170),
         TextXAlignment = Enum.TextXAlignment.Right,
+        ZIndex = head.ZIndex + 1,
     })
+
     local arrow = icon(head, "chevron-down", 15, UDim2.new(1, -24, 0.5, 0), THEME.dim)
+    arrow.ZIndex = head.ZIndex + 1
+
+    local list = new("Frame", {
+        Position = UDim2.fromOffset(8, CARD_H),
+        Size = UDim2.new(1, -16, 0, 0),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        Visible = false,
+        ZIndex = frame.ZIndex + 2,
+    }, frame)
 
     local options = {}
     local function redraw()
         local c = chosen()
         value.Text = #c > 0 and table.concat(c, ", ") or "-"
+
         for v, opt in pairs(options) do
-            opt.button.BackgroundTransparency = 0
-            opt.button.BackgroundColor3 = selected[v] and THEME.categoryB or THEME.categoryA
-            opt.text.TextColor3 = selected[v] and THEME.text or THEME.dim
+            local active = selected[v] == true
+            opt.button.BackgroundColor3 = active and Color3.fromRGB(43, 43, 46) or THEME.categoryA
+            opt.text.TextColor3 = active and THEME.text or Color3.fromRGB(175, 175, 180)
+            opt.mark.Visible = active
         end
     end
-    for i, v in ipairs(o.Values) do
+
+    for i, v in ipairs(values) do
+        local y = (i - 1) * (rowHeight + rowGap)
         local b = new("TextButton", {
-            Position = UDim2.fromOffset(8, CARD_H + (i - 1) * 30), Size = UDim2.new(1, -16, 0, 28),
-            BackgroundColor3 = THEME.categoryA, BorderSizePixel = 0, Text = "", AutoButtonColor = false, Visible = false,
-        }, frame)
-        corner(b, 7)
+            Position = UDim2.fromOffset(0, y),
+            Size = UDim2.new(1, 0, 0, rowHeight),
+            BackgroundColor3 = THEME.categoryA,
+            BorderSizePixel = 0,
+            Text = "",
+            AutoButtonColor = false,
+            ZIndex = list.ZIndex + 1,
+        }, list)
+        corner(b, 8)
+        stroke(b, THEME.stroke, 0.55)
+
         local t = label(b, {
-            Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), Text = v, TextSize = 12,
+            Position = UDim2.fromOffset(11, 0),
+            Size = UDim2.new(1, -40, 1, 0),
+            Text = tostring(v),
+            TextSize = 12,
+            ZIndex = b.ZIndex + 1,
         })
-        options[v] = { button = b, text = t }
+
+        local mark = label(b, {
+            Position = UDim2.new(1, -27, 0, 0),
+            Size = UDim2.fromOffset(18, rowHeight),
+            Text = "✓",
+            TextSize = 13,
+            TextColor3 = THEME.text,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            Visible = false,
+            ZIndex = b.ZIndex + 1,
+        })
+
+        options[v] = { button = b, text = t, mark = mark }
+
         b.Activated:Connect(function()
             if multi then
                 selected[v] = not selected[v] or nil
             else
                 selected = { [v] = true }
             end
+
             redraw()
             if o.Callback then
-                if multi then task.spawn(o.Callback, chosen()) else task.spawn(o.Callback, v) end
+                if multi then task.spawn(o.Callback, chosen())
+                else task.spawn(o.Callback, v) end
+            end
+
+            if not multi then
+                open = false
+                animationToken += 1
+                local token = animationToken
+                move(list, { Size = UDim2.new(1, -16, 0, 0) }, true, 0.18)
+                move(arrow, { Rotation = 0 }, true, 0.18)
+                task.delay(0.19, function()
+                    if animationToken == token and not open and frame.Parent then
+                        list.Visible = false
+                        onResize(CARD_H)
+                    end
+                end)
             end
         end)
     end
+
     head.Activated:Connect(function()
+        if #values == 0 then return end
+
         open = not open
+        animationToken += 1
+        local token = animationToken
+
         if open then
-            for _, opt in pairs(options) do
-                opt.button.Visible = true
-                opt.button.BackgroundTransparency = 1
-                move(opt.button, { BackgroundTransparency = 0 }, true)
-            end
-            onResize(CARD_H + #o.Values * 30 + 6)
+            onResize(CARD_H + listHeight + 8)
+            list.Visible = true
+            list.Size = UDim2.new(1, -16, 0, 0)
+            move(list, { Size = UDim2.new(1, -16, 0, listHeight) }, true, 0.22)
+            move(arrow, { Rotation = 180 }, true, 0.22)
         else
-            onResize(CARD_H)
-            task.delay(0.22, function()
-                if not open then
-                    for _, opt in pairs(options) do opt.button.Visible = false end
+            move(list, { Size = UDim2.new(1, -16, 0, 0) }, true, 0.18)
+            move(arrow, { Rotation = 0 }, true, 0.18)
+            task.delay(0.19, function()
+                if animationToken == token and not open and frame.Parent then
+                    list.Visible = false
+                    onResize(CARD_H)
                 end
             end)
         end
-        move(arrow, { Rotation = open and 180 or 0 }, true)
     end)
+
     redraw()
 end
 
@@ -446,14 +548,17 @@ function Library:CreateWindow(opts)
         FontFace = font(Enum.FontWeight.Bold), TextXAlignment = Enum.TextXAlignment.Center,
     })
     local nick = label(profile, {
-        Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -48, 1, 0), Text = lp.Name,
+        Position = UDim2.fromOffset(44, 0),
+        Size = UDim2.new(1, -52, 1, 0),
+        Text = lp.DisplayName,
         TextXAlignment = Enum.TextXAlignment.Center,
+        TextTruncate = Enum.TextTruncate.AtEnd,
     })
     local hidden, avatarImage = false, ""
     local function drawProfile()
         avatar.Image = hidden and "" or avatarImage
         mask.Visible = hidden
-        nick.Text = hidden and "samurai" or lp.Name
+        nick.Text = hidden and "samurai" or lp.DisplayName
         nick.TextColor3 = THEME.text
     end
     profile.MouseEnter:Connect(function() move(profile, { BackgroundTransparency = 0 }, true) end)
@@ -462,6 +567,10 @@ function Library:CreateWindow(opts)
         hidden = not hidden
         drawProfile()
     end)
+    lp:GetPropertyChangedSignal("DisplayName"):Connect(function()
+        if not hidden and nick.Parent then nick.Text = lp.DisplayName end
+    end)
+
     task.spawn(function()
         local ok, image = pcall(function()
             return Players:GetUserThumbnailAsync(lp.UserId,
@@ -502,9 +611,15 @@ function Library:CreateWindow(opts)
                 move(item.frame, {
                     Position = UDim2.fromOffset(1, y), Size = UDim2.new(1, -10, 0, item.height),
                 }, animate)
-                if item.cornerObject then item.cornerObject.CornerRadius = UDim.new(0, item.group and 7 or 13) end
                 local nextItem = current.items[_ + 1]
                 local continuesGroup = item.group ~= nil and nextItem ~= nil and nextItem.group == item.group
+                local previousItem = current.items[_ - 1]
+                local continuesFromAbove = item.group ~= nil and previousItem ~= nil and previousItem.group == item.group
+
+                if item.cornerObject then
+                    item.cornerObject.CornerRadius = UDim.new(0, (continuesGroup or continuesFromAbove) and 7 or 13)
+                end
+
                 y = y + item.height + (continuesGroup and 1 or GAP_Y)
             end
         end
