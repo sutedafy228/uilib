@@ -1,4 +1,4 @@
--- Wind Hub UI v27: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v28: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -25,7 +25,7 @@ local WIDTH, HEIGHT = 686, 450
 local HEADER = 68
 local SIDEBAR = 222
 local FOOTER = 58
-local CARD_H, GAP_Y, GROUP_GAP = 46, 7, 12
+local CARD_H, GAP_Y, GROUP_GAP = 46, 7, 6
 
 local ICONS = {
     ["x"] = { 16898613869, Vector2.new(869, 906) },
@@ -580,35 +580,69 @@ function Library:CreateWindow(opts)
     local function relayout(animate)
         if not current then return end
         local y, pinned = 1, {}
-        for _, item in ipairs(current.items) do
+        local items = current.items
+        for index, item in ipairs(items) do
             if item.pinned then
                 table.insert(pinned, item)
-            else
+            elseif not item.owner then
                 -- вместо надписи пустой промежуток, у самого верхнего его нет
                 if item.header and y > 1 then
                     y = y + GROUP_GAP
                 end
-                local owner = item.owner
-                local closed = owner ~= nil and not owner.open
-                local frame = item.frame
-                item.token = (item.token or 0) + 1
-                local token = item.token
-                if not closed then frame.Visible = true end
-                move(frame, {
-                    -- настройки стоят ровно под главной функцией: тот же X и та же ширина
+                move(item.frame, {
                     Position = UDim2.fromOffset(1, y),
-                    Size = UDim2.new(1, -10, 0, closed and 0 or item.height),
+                    Size = UDim2.new(1, -10, 0, item.height),
                 }, animate)
-                if closed then
-                    if animate then
+                y = y + item.height + GAP_Y
+
+                -- настройки лежат в "ящике" под функцией и выезжают из-под неё
+                local children = {}
+                for i = index + 1, #items do
+                    if items[i].owner ~= item then break end
+                    table.insert(children, items[i])
+                end
+                if #children > 0 then
+                    local fresh = item.drawer == nil
+                    if fresh then
+                        item.drawer = new("Frame", {
+                            BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true,
+                        }, current.page)
+                        item.content = new("Frame", {
+                            BackgroundTransparency = 1, BorderSizePixel = 0,
+                        }, item.drawer)
+                    end
+                    local smooth = animate and not fresh
+                    local inner = GAP_Y
+                    for _, child in ipairs(children) do
+                        local added = child.frame.Parent ~= item.content
+                        if added then child.frame.Parent = item.content end
+                        move(child.frame, {
+                            Position = UDim2.fromOffset(1, inner),
+                            Size = UDim2.new(1, -10, 0, child.height),
+                        }, smooth and not added)
+                        inner = inner + child.height + GAP_Y
+                    end
+
+                    local open = item.open == true
+                    local top = y - GAP_Y -- нижний край функции
+                    item.token = (item.token or 0) + 1
+                    local token, drawer = item.token, item.drawer
+                    if open then drawer.Visible = true end
+                    item.content.Size = UDim2.new(1, 0, 0, inner)
+                    move(drawer, {
+                        Position = UDim2.fromOffset(0, top),
+                        Size = UDim2.new(1, 0, 0, open and inner or 0),
+                    }, smooth)
+                    move(item.content, { Position = UDim2.fromOffset(0, open and 0 or -inner) }, smooth)
+                    if open then
+                        y = top + inner
+                    elseif smooth then
                         task.delay(0.23, function()
-                            if item.token == token then frame.Visible = false end
+                            if item.token == token then drawer.Visible = false end
                         end)
                     else
-                        frame.Visible = false
+                        drawer.Visible = false
                     end
-                else
-                    y = y + item.height + GAP_Y
                 end
             end
         end
@@ -998,7 +1032,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
-    print("[Wind Hub] UI v27 загружен")
+    print("[Wind Hub] UI v28 загружен")
     return Window
 end
 
