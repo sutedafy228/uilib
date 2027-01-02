@@ -1,4 +1,4 @@
--- Wind Hub UI v28: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v29: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -26,6 +26,8 @@ local HEADER = 68
 local SIDEBAR = 222
 local FOOTER = 58
 local CARD_H, GAP_Y, GROUP_GAP = 46, 7, 6
+local SLIDE = 0.3  -- время выезда настроек
+local UNDER = 20   -- насколько "ящик" настроек заходит под функцию (больше скругления)
 
 local ICONS = {
     ["x"] = { 16898613869, Vector2.new(869, 906) },
@@ -592,7 +594,8 @@ function Library:CreateWindow(opts)
                 move(item.frame, {
                     Position = UDim2.fromOffset(1, y),
                     Size = UDim2.new(1, -10, 0, item.height),
-                }, animate)
+                }, animate, SLIDE)
+                local parentTop = y
                 y = y + item.height + GAP_Y
 
                 -- настройки лежат в "ящике" под функцией и выезжают из-под неё
@@ -604,6 +607,8 @@ function Library:CreateWindow(opts)
                 if #children > 0 then
                     local fresh = item.drawer == nil
                     if fresh then
+                        -- функция рисуется поверх ящика: настройки уходят под неё
+                        item.frame.ZIndex = 3
                         item.drawer = new("Frame", {
                             BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true,
                         }, current.page)
@@ -612,19 +617,19 @@ function Library:CreateWindow(opts)
                         }, item.drawer)
                     end
                     local smooth = animate and not fresh
-                    local inner = GAP_Y
+                    local top = parentTop + UNDER
+                    local inner = item.height + GAP_Y - UNDER
                     for _, child in ipairs(children) do
                         local added = child.frame.Parent ~= item.content
                         if added then child.frame.Parent = item.content end
                         move(child.frame, {
                             Position = UDim2.fromOffset(1, inner),
                             Size = UDim2.new(1, -10, 0, child.height),
-                        }, smooth and not added)
+                        }, smooth and not added, SLIDE)
                         inner = inner + child.height + GAP_Y
                     end
 
                     local open = item.open == true
-                    local top = y - GAP_Y -- нижний край функции
                     item.token = (item.token or 0) + 1
                     local token, drawer = item.token, item.drawer
                     if open then drawer.Visible = true end
@@ -632,12 +637,12 @@ function Library:CreateWindow(opts)
                     move(drawer, {
                         Position = UDim2.fromOffset(0, top),
                         Size = UDim2.new(1, 0, 0, open and inner or 0),
-                    }, smooth)
-                    move(item.content, { Position = UDim2.fromOffset(0, open and 0 or -inner) }, smooth)
+                    }, smooth, SLIDE)
+                    move(item.content, { Position = UDim2.fromOffset(0, open and 0 or -inner) }, smooth, SLIDE)
                     if open then
                         y = top + inner
                     elseif smooth then
-                        task.delay(0.23, function()
+                        task.delay(SLIDE + 0.02, function()
                             if item.token == token then drawer.Visible = false end
                         end)
                     else
@@ -653,11 +658,12 @@ function Library:CreateWindow(opts)
                 move(item.frame, {
                     Position = right and UDim2.new(0.5, -1, 0, y) or UDim2.fromOffset(1, y),
                     Size = UDim2.new(0.5, -8, 0, item.height),
-                }, animate)
+                }, animate, SLIDE)
             end
             y = y + CARD_H + GAP_Y
         end
-        current.page.CanvasSize = UDim2.fromOffset(0, y + 30)
+        -- плавно, иначе прокрутка прыгает при сворачивании
+        move(current.page, { CanvasSize = UDim2.fromOffset(0, y + 30) }, animate, SLIDE)
     end
 
     local function select(tab)
@@ -794,10 +800,12 @@ function Library:CreateWindow(opts)
 
     local function buttonCard(tab, o, extra, after)
         local btn, item = card(tab, "TextButton", extra, after)
-        label(btn, {
+        local text = label(btn, {
             Size = UDim2.fromScale(1, 1), Text = o.Title, FontFace = font(Enum.FontWeight.Bold),
             TextXAlignment = Enum.TextXAlignment.Center,
         })
+        -- Bind отдаёт скрипту функцию для смены надписи на кнопке
+        if o.Bind then o.Bind(function(t) text.Text = t end) end
         btn.Activated:Connect(function()
             if o.Callback then task.spawn(o.Callback) end
         end)
@@ -1032,7 +1040,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
-    print("[Wind Hub] UI v28 загружен")
+    print("[Wind Hub] UI v29 загружен")
     return Window
 end
 
