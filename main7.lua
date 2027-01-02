@@ -1,4 +1,4 @@
--- Wind Hub UI v26: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v27: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -25,7 +25,7 @@ local WIDTH, HEIGHT = 686, 450
 local HEADER = 68
 local SIDEBAR = 222
 local FOOTER = 58
-local CARD_H, GAP_Y, SECTION_H = 46, 7, 32
+local CARD_H, GAP_Y, GROUP_GAP = 46, 7, 12
 
 local ICONS = {
     ["x"] = { 16898613869, Vector2.new(869, 906) },
@@ -584,15 +584,9 @@ function Library:CreateWindow(opts)
             if item.pinned then
                 table.insert(pinned, item)
             else
-                if item.header then
-                    if not item.headerLabel then
-                        item.headerLabel = label(current.page, {
-                            Size = UDim2.new(1, -16, 0, SECTION_H - 6), Text = item.header,
-                            TextColor3 = THEME.dim, TextSize = 12,
-                        })
-                    end
-                    move(item.headerLabel, { Position = UDim2.fromOffset(12, y + 3) }, animate)
-                    y = y + SECTION_H
+                -- вместо надписи пустой промежуток, у самого верхнего его нет
+                if item.header and y > 1 then
+                    y = y + GROUP_GAP
                 end
                 local owner = item.owner
                 local closed = owner ~= nil and not owner.open
@@ -1004,7 +998,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
-    print("[Wind Hub] UI v26 загружен")
+    print("[Wind Hub] UI v27 загружен")
     return Window
 end
 
