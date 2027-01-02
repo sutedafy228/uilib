@@ -1,4 +1,4 @@
--- Wind Hub UI v30: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v31: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -597,31 +597,34 @@ function Library:CreateWindow(opts)
                 local parentTop = y
                 y = y + item.height + GAP_Y
 
-                -- настройки выезжают из функции поверх неё: ничем не перекрываются и не обрезаются
+                -- настройки выезжают из-под функции: главная функция всегда сверху
                 local open = item.open == true
                 item.token = (item.token or 0) + 1
                 local token = item.token
                 local order = 0
+                item.frame.ZIndex = 20 -- выше всех своих настроек
                 for i = index + 1, #items do
                     local child = items[i]
                     if child.owner ~= item then break end
                     order = order + 1
                     local frame = child.frame
-                    frame.ZIndex = 1 + order
+                    frame.ZIndex = math.max(19 - order, 2)
                     local size = UDim2.new(1, -10, 0, child.height)
                     local home = UDim2.fromOffset(1, parentTop)
+                    -- в свёрнутом виде не выше функции, чтобы не торчать из-под неё
+                    local tucked = UDim2.new(1, -10, 0, math.min(child.height, item.height))
                     local fresh = not child.placed
                     child.placed = true
                     if open then
                         -- скрытую настройку сначала ставим на функцию, оттуда она едет вниз
                         if fresh or not frame.Visible then
-                            frame.Position, frame.Size = home, size
+                            frame.Position, frame.Size = home, tucked
                             frame.Visible = true
                         end
                         move(frame, { Position = UDim2.fromOffset(1, y), Size = size }, animate, SLIDE)
                         y = y + child.height + GAP_Y
                     else
-                        move(frame, { Position = home, Size = size }, animate and not fresh, SLIDE)
+                        move(frame, { Position = home, Size = tucked }, animate and not fresh, SLIDE)
                         if animate and not fresh then
                             task.delay(SLIDE + 0.02, function()
                                 if item.token == token then frame.Visible = false end
@@ -1022,7 +1025,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
-    print("[Wind Hub] UI v30 загружен")
+    print("[Wind Hub] UI v31 загружен")
     return Window
 end
 
