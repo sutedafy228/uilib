@@ -1,4 +1,4 @@
--- Wind Hub UI v22: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v23: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -147,14 +147,13 @@ local function makeSlider(holder, o, page, connect)
     label(holder, {
         Position = UDim2.fromOffset(16, 0), Size = UDim2.new(0, 160, 1, 0), Text = o.Title,
     })
+    -- значение без рамки: нажми и впиши своё число
     local box = new("TextBox", {
-        Size = UDim2.fromOffset(78, 30), Position = UDim2.new(1, -90, 0, 8),
-        BackgroundColor3 = THEME.inner, BorderSizePixel = 0, FontFace = font(), TextSize = 12,
-        TextColor3 = THEME.text, ClearTextOnFocus = true,
+        Size = UDim2.fromOffset(78, 30), Position = UDim2.new(1, -92, 0, 8),
+        BackgroundTransparency = 1, BorderSizePixel = 0, FontFace = font(), TextSize = 12,
+        TextColor3 = THEME.text, ClearTextOnFocus = true, TextXAlignment = Enum.TextXAlignment.Right,
         PlaceholderText = format(min) .. " - " .. format(max), PlaceholderColor3 = THEME.dim,
     }, holder)
-    corner(box, 8)
-    local border = stroke(box)
 
     -- отдельная рамка под ползунок, без текста внутри
     local hit = new("TextButton", {
@@ -163,7 +162,9 @@ local function makeSlider(holder, o, page, connect)
         Text = "", AutoButtonColor = false,
     }, holder)
     corner(hit, 8)
-    stroke(hit)
+    local hitStroke = stroke(hit)
+    hit.MouseEnter:Connect(function() move(hitStroke, { Color = THEME.strokeH }, true) end)
+    hit.MouseLeave:Connect(function() move(hitStroke, { Color = THEME.stroke }, true) end)
     -- отступы по бокам, чтобы кружок не вылезал за рамку
     local bar = new("Frame", {
         Size = UDim2.new(1, -24, 0, 4), Position = UDim2.new(0, 12, 0.5, -2),
@@ -175,11 +176,11 @@ local function makeSlider(holder, o, page, connect)
     }, bar)
     corner(fill, 2)
     local knob = new("Frame", {
-        Size = UDim2.fromOffset(12, 12), AnchorPoint = Vector2.new(0.5, 0.5),
+        Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0, 0, 0.5, 0),
         BackgroundColor3 = THEME.text, BorderSizePixel = 0, ZIndex = 2,
     }, bar)
-    corner(knob, 6)
+    corner(knob, 9)
 
     local dragging = false
     local function draw()
@@ -223,9 +224,7 @@ local function makeSlider(holder, o, page, connect)
             page.ScrollingEnabled = true
         end
     end)
-    box.Focused:Connect(function() border.Color = THEME.accent end)
     box.FocusLost:Connect(function()
-        border.Color = THEME.stroke
         local num, suffix = box.Text:gsub(",", "."):match("^%s*([%d%.]+)%s*([kKmMbBtT]?)%s*$")
         num = tonumber(num)
         if num then
@@ -266,6 +265,33 @@ local function makeSwitch(parent)
             BackgroundColor3 = state and Color3.fromRGB(45, 45, 48) or Color3.fromRGB(120, 120, 125),
             Position = UDim2.fromOffset(state and 29 or 3, 3),
         }, animate)
+    end
+end
+
+local function makeGear(parent)
+    local btn = new("TextButton", {
+        Size = UDim2.fromOffset(26, 26), Position = UDim2.new(1, -96, 0.5, -13),
+        BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Visible = false,
+    }, parent)
+    local parts = {}
+    local function dot(x, y, size, color)
+        local d = new("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y),
+            Size = UDim2.fromOffset(size, size), BackgroundColor3 = color or THEME.dim,
+            BorderSizePixel = 0,
+        }, btn)
+        corner(d, math.ceil(size / 2))
+        if not color then table.insert(parts, d) end
+    end
+    for _, p in ipairs({ {0,-7}, {5,-5}, {7,0}, {5,5}, {0,7}, {-5,5}, {-7,0}, {-5,-5} }) do
+        dot(p[1], p[2], 4)
+    end
+    dot(0, 0, 13)
+    dot(0, 0, 5, THEME.categoryA)
+    return btn, function(active)
+        for _, d in ipairs(parts) do
+            move(d, { BackgroundColor3 = active and THEME.text or THEME.dim }, true)
+        end
     end
 end
 
@@ -555,10 +581,27 @@ function Library:CreateWindow(opts)
                     move(item.headerLabel, { Position = UDim2.fromOffset(12, y + 3) }, animate)
                     y = y + SECTION_H
                 end
-                move(item.frame, {
-                    Position = UDim2.fromOffset(1, y), Size = UDim2.new(1, -10, 0, item.height),
+                local owner = item.owner
+                local closed = owner ~= nil and not owner.open
+                local frame = item.frame
+                item.token = (item.token or 0) + 1
+                local token = item.token
+                if not closed then frame.Visible = true end
+                move(frame, {
+                    Position = UDim2.fromOffset(owner and 15 or 1, y),
+                    Size = UDim2.new(1, owner and -24 or -10, 0, closed and 0 or item.height),
                 }, animate)
-                y = y + item.height + GAP_Y
+                if closed then
+                    if animate then
+                        task.delay(0.23, function()
+                            if item.token == token then frame.Visible = false end
+                        end)
+                    else
+                        frame.Visible = false
+                    end
+                else
+                    y = y + item.height + GAP_Y
+                end
             end
         end
         if #pinned > 0 then
@@ -584,10 +627,6 @@ function Library:CreateWindow(opts)
             move(t.hover, { Transparency = 1 }, true)
             move(t.glow, { BackgroundTransparency = 1 }, true)
             t.page.Visible = active
-            if active then
-                t.page.Position = UDim2.fromOffset(12, 0)
-                move(t.page, { Position = UDim2.fromOffset(0, 0) }, not first)
-            end
             move(t.text, { TextColor3 = active and THEME.text or THEME.dim }, not first)
         end
         pill.Visible = true
@@ -675,6 +714,8 @@ function Library:CreateWindow(opts)
 
     local function sliderCard(tab, o, extra, after)
         local frame, item = card(tab, "Frame", extra, after)
+        frame.BackgroundTransparency = 1
+        frame:FindFirstChildOfClass("UIStroke").Enabled = false
         makeSlider(frame, o, tab.page, connect)
         return item
     end
@@ -696,6 +737,17 @@ function Library:CreateWindow(opts)
             if o.Callback then task.spawn(o.Callback, state) end
         end
         head.Activated:Connect(function() api:Set(not state) end)
+
+        local gear, paint = makeGear(head)
+        local function toggleSettings()
+            if not gear.Visible then return end
+            item.open = not item.open
+            paint(item.open)
+            relayout(true)
+        end
+        gear.Activated:Connect(toggleSettings)
+        head.MouseButton2Click:Connect(toggleSettings)
+        item.gear = gear
         return item
     end
 
@@ -714,24 +766,29 @@ function Library:CreateWindow(opts)
     local builders = {}
 
     function builders.Toggle(tab, o, api)
-        local last = switchCard(tab, o, api, { header = o.Title })
+        local main = switchCard(tab, o, api, { header = o.Title })
+        local last = main
+        local function child()
+            main.gear.Visible = true
+            return { owner = main }
+        end
         function api:Toggle(t)
-            last = switchCard(tab, t, {}, nil, last)
+            last = switchCard(tab, t, {}, child(), last)
             relayout()
             return api
         end
         function api:Slider(d)
-            last = sliderCard(tab, d, nil, last)
+            last = sliderCard(tab, d, child(), last)
             relayout()
             return api
         end
         function api:Dropdown(d)
-            last = dropdownCard(tab, d, nil, last)
+            last = dropdownCard(tab, d, child(), last)
             relayout()
             return api
         end
         function api:Button(b)
-            last = buttonCard(tab, b, nil, last)
+            last = buttonCard(tab, b, child(), last)
             relayout()
             return api
         end
