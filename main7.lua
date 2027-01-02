@@ -1,4 +1,4 @@
--- Wind Hub UI v21: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v22: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -145,46 +145,56 @@ local function makeSlider(holder, o, page, connect)
     local value = math.clamp(o.Value or min, min, max)
 
     label(holder, {
-        Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -130, 0, 22), Text = o.Title,
+        Position = UDim2.fromOffset(16, 0), Size = UDim2.new(0, 160, 1, 0), Text = o.Title,
     })
     local box = new("TextBox", {
-        Size = UDim2.fromOffset(92, 22), Position = UDim2.new(1, -106, 0, 8),
+        Size = UDim2.fromOffset(78, 30), Position = UDim2.new(1, -90, 0, 8),
         BackgroundColor3 = THEME.inner, BorderSizePixel = 0, FontFace = font(), TextSize = 12,
         TextColor3 = THEME.text, ClearTextOnFocus = true,
         PlaceholderText = format(min) .. " - " .. format(max), PlaceholderColor3 = THEME.dim,
     }, holder)
-    corner(box, 7)
+    corner(box, 8)
     local border = stroke(box)
 
+    -- отдельная рамка под ползунок, без текста внутри
     local hit = new("TextButton", {
-        Size = UDim2.new(1, -36, 0, 20), Position = UDim2.fromOffset(18, 35),
-        BackgroundTransparency = 1, Text = "",
+        Size = UDim2.new(1, -284, 0, 30), Position = UDim2.fromOffset(184, 8),
+        BackgroundColor3 = Color3.fromRGB(18, 18, 20), BorderSizePixel = 0,
+        Text = "", AutoButtonColor = false,
     }, holder)
+    corner(hit, 8)
+    stroke(hit)
+    -- отступы по бокам, чтобы кружок не вылезал за рамку
     local bar = new("Frame", {
-        Size = UDim2.new(1, 0, 0, 4), Position = UDim2.new(0, 0, 0.5, -2),
-        BackgroundColor3 = Color3.fromRGB(65, 65, 69), BorderSizePixel = 0,
+        Size = UDim2.new(1, -24, 0, 4), Position = UDim2.new(0, 12, 0.5, -2),
+        BackgroundColor3 = Color3.fromRGB(58, 58, 62), BorderSizePixel = 0,
     }, hit)
     corner(bar, 2)
-    local fill = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, bar)
-    gradient(fill)
+    local fill = new("Frame", {
+        Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = THEME.accent, BorderSizePixel = 0,
+    }, bar)
     corner(fill, 2)
     local knob = new("Frame", {
-        Size = UDim2.fromOffset(20, 14), AnchorPoint = Vector2.new(0.5, 0.5),
+        Size = UDim2.fromOffset(12, 12), AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0, 0, 0.5, 0),
         BackgroundColor3 = THEME.text, BorderSizePixel = 0, ZIndex = 2,
     }, bar)
     corner(knob, 6)
 
+    local dragging = false
     local function draw()
         box.Text = format(value)
         local rel = log and math.log(value / min) / math.log(max / min) or (value - min) / (max - min)
         rel = math.clamp(rel, 0, 1)
-        move(fill, { Size = UDim2.new(rel, 0, 1, 0) }, true)
-        move(knob, { Position = UDim2.new(rel, 0, 0.5, 0) }, true)
+        -- при перетаскивании без анимации, чтобы ползунок не отставал
+        move(fill, { Size = UDim2.new(rel, 0, 1, 0) }, not dragging)
+        move(knob, { Position = UDim2.new(rel, 0, 0.5, 0) }, not dragging)
     end
     local function set(v)
+        local old = value
         value = math.clamp(v, min, max)
         draw()
-        if o.Callback then task.spawn(o.Callback, value) end
+        if value ~= old and o.Callback then task.spawn(o.Callback, value) end
     end
     local function fromX(x)
         local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
@@ -197,7 +207,6 @@ local function makeSlider(holder, o, page, connect)
         end
     end
 
-    local dragging = false
     hit.InputBegan:Connect(function(input)
         if isPress(input) then
             dragging = true
@@ -579,10 +588,7 @@ function Library:CreateWindow(opts)
                 t.page.Position = UDim2.fromOffset(12, 0)
                 move(t.page, { Position = UDim2.fromOffset(0, 0) }, not first)
             end
-            move(t.text, {
-                TextColor3 = active and THEME.text or THEME.dim,
-                Position = UDim2.fromOffset(active and 18 or 12, 0),
-            }, not first)
+            move(t.text, { TextColor3 = active and THEME.text or THEME.dim }, not first)
         end
         pill.Visible = true
         move(pill, { Position = UDim2.fromOffset(14, HEADER + 8 + (tab.index - 1) * 42) }, not first)
@@ -601,7 +607,7 @@ function Library:CreateWindow(opts)
         corner(glow, 13)
         local hover = stroke(glow, Color3.new(1, 1, 1), 1)
         local text = label(button, {
-            Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -20, 1, 0),
+            Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -22, 1, 0),
             Text = name, TextColor3 = THEME.dim, TextSize = 14,
         })
         local page = new("ScrollingFrame", {
@@ -668,8 +674,6 @@ function Library:CreateWindow(opts)
     end
 
     local function sliderCard(tab, o, extra, after)
-        extra = extra or {}
-        extra.height = 68
         local frame, item = card(tab, "Frame", extra, after)
         makeSlider(frame, o, tab.page, connect)
         return item
