@@ -1,4 +1,4 @@
--- Wind Hub UI v33: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v34: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -489,7 +489,7 @@ function Library:CreateWindow(opts)
     })
     label(header, {
         Position = UDim2.fromOffset(24, 38), Size = UDim2.fromOffset(260, 16),
-        Text = subtitle .. "  |  v33", TextSize = 11, TextColor3 = THEME.dim,
+        Text = subtitle .. "  |  v34", TextSize = 11, TextColor3 = THEME.dim,
     })
 
     local function headerButton(offset)
@@ -608,6 +608,9 @@ function Library:CreateWindow(opts)
                     local flat = UDim2.new(1, -10, 0, 0)
                     local fresh = not child.placed
                     child.placed = true
+                    -- рамку гасим сразу: у сжатой в ноль карточки она видна как линия
+                    local border = frame:FindFirstChildOfClass("UIStroke")
+                    if border then border.Enabled = open end
                     if open then
                         if fresh or not frame.Visible then
                             frame.Position, frame.Size = UDim2.fromOffset(1, top), flat
@@ -1019,7 +1022,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
-    print("[Wind Hub] UI v33 загружен")
+    print("[Wind Hub] UI v34 загружен")
     return Window
 end
 
