@@ -1,4 +1,4 @@
--- Wind Hub UI v32: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v33: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -26,7 +26,7 @@ local HEADER = 68
 local SIDEBAR = 222
 local FOOTER = 58
 local CARD_H, GAP_Y, GROUP_GAP = 46, 7, 6
-local SLIDE = 0.3  -- время выезда настроек
+local SLIDE = 0.25 -- время раскрытия настроек
 
 local ICONS = {
     ["x"] = { 16898613869, Vector2.new(869, 906) },
@@ -489,7 +489,7 @@ function Library:CreateWindow(opts)
     })
     label(header, {
         Position = UDim2.fromOffset(24, 38), Size = UDim2.fromOffset(260, 16),
-        Text = subtitle .. "  |  v32", TextSize = 11, TextColor3 = THEME.dim,
+        Text = subtitle .. "  |  v33", TextSize = 11, TextColor3 = THEME.dim,
     })
 
     local function headerButton(offset)
@@ -594,37 +594,31 @@ function Library:CreateWindow(opts)
                     Position = UDim2.fromOffset(1, y),
                     Size = UDim2.new(1, -10, 0, item.height),
                 }, animate, SLIDE)
-                local parentTop = y
                 y = y + item.height + GAP_Y
 
-                -- настройки выезжают из-под функции: главная функция всегда сверху
+                -- настройки просто раскрываются под функцией и ни на что не наезжают
                 local open = item.open == true
                 item.token = (item.token or 0) + 1
                 local token = item.token
-                local order = 0
-                item.frame.ZIndex = 20 -- выше всех своих настроек
+                local top = y
                 for i = index + 1, #items do
                     local child = items[i]
                     if child.owner ~= item then break end
-                    order = order + 1
                     local frame = child.frame
-                    frame.ZIndex = math.max(19 - order, 2)
-                    local size = UDim2.new(1, -10, 0, child.height)
-                    local home = UDim2.fromOffset(1, parentTop)
-                    -- в свёрнутом виде не выше функции, чтобы не торчать из-под неё
-                    local tucked = UDim2.new(1, -10, 0, math.min(child.height, item.height))
+                    local flat = UDim2.new(1, -10, 0, 0)
                     local fresh = not child.placed
                     child.placed = true
                     if open then
-                        -- скрытую настройку сначала ставим на функцию, оттуда она едет вниз
                         if fresh or not frame.Visible then
-                            frame.Position, frame.Size = home, tucked
+                            frame.Position, frame.Size = UDim2.fromOffset(1, top), flat
                             frame.Visible = true
                         end
-                        move(frame, { Position = UDim2.fromOffset(1, y), Size = size }, animate, SLIDE)
+                        move(frame, {
+                            Position = UDim2.fromOffset(1, y), Size = UDim2.new(1, -10, 0, child.height),
+                        }, animate, SLIDE)
                         y = y + child.height + GAP_Y
                     else
-                        move(frame, { Position = home, Size = tucked }, animate and not fresh, SLIDE)
+                        move(frame, { Position = UDim2.fromOffset(1, top), Size = flat }, animate and not fresh, SLIDE)
                         if animate and not fresh then
                             task.delay(SLIDE + 0.02, function()
                                 if item.token == token then frame.Visible = false end
@@ -804,7 +798,6 @@ function Library:CreateWindow(opts)
         local last = main
         local function child()
             main.gear.Visible = true
-            main.frame.ZIndex = 20 -- главная функция всегда выше своих настроек
             return { owner = main }
         end
         function api:Toggle(t)
@@ -1026,7 +1019,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
-    print("[Wind Hub] UI v32 загружен")
+    print("[Wind Hub] UI v33 загружен")
     return Window
 end
 
