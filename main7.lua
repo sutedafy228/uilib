@@ -1,4 +1,4 @@
--- Wind Hub UI v25: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v26: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -73,8 +73,8 @@ end
 local function new(class, props, parent)
     local obj = Instance.new(class)
     for k, v in pairs(props) do obj[k] = v end
-    -- весь мелкий текст крупнее на 2
-    if props.TextSize and props.TextSize < 19 then obj.TextSize = props.TextSize + 2 end
+    -- весь мелкий текст крупнее на 4
+    if props.TextSize and props.TextSize < 19 then obj.TextSize = props.TextSize + 4 end
     obj.Parent = parent
     return obj
 end
@@ -145,43 +145,45 @@ local function makeSlider(holder, o, page, connect)
     local log = o.Log == true and min > 0
     local value = math.clamp(o.Value or min, min, max)
 
+    -- название сверху, значение под ним, ползунок справа
     label(holder, {
-        Position = UDim2.fromOffset(16, 0), Size = UDim2.new(0, 160, 1, 0), Text = o.Title,
+        Position = UDim2.fromOffset(16, 10), Size = UDim2.fromOffset(190, 22), Text = o.Title,
     })
     -- значение без рамки: нажми и впиши своё число
     local box = new("TextBox", {
-        Size = UDim2.fromOffset(78, 30), Position = UDim2.new(1, -92, 0, 8),
-        BackgroundTransparency = 1, BorderSizePixel = 0, FontFace = font(), TextSize = 12,
-        TextColor3 = THEME.text, ClearTextOnFocus = true, TextXAlignment = Enum.TextXAlignment.Right,
+        Size = UDim2.fromOffset(120, 20), Position = UDim2.fromOffset(16, 34),
+        BackgroundTransparency = 1, BorderSizePixel = 0, FontFace = font(), TextSize = 11,
+        TextColor3 = Color3.fromRGB(170, 170, 176), ClearTextOnFocus = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
         PlaceholderText = format(min) .. " - " .. format(max), PlaceholderColor3 = THEME.dim,
     }, holder)
 
-    -- отдельная рамка под ползунок, без текста внутри
+    -- прозрачная зона нажатия, выше самой дорожки, чтобы легко попасть пальцем
     local hit = new("TextButton", {
-        Size = UDim2.new(1, -284, 0, 30), Position = UDim2.fromOffset(184, 8),
-        BackgroundColor3 = Color3.fromRGB(18, 18, 20), BorderSizePixel = 0,
-        Text = "", AutoButtonColor = false,
+        Size = UDim2.new(1, -232, 0, 36), Position = UDim2.new(0, 216, 0.5, -18),
+        BackgroundTransparency = 1, BorderSizePixel = 0, Text = "", AutoButtonColor = false,
     }, holder)
-    corner(hit, 8)
-    local hitStroke = stroke(hit)
-    hit.MouseEnter:Connect(function() move(hitStroke, { Color = THEME.strokeH }, true) end)
-    hit.MouseLeave:Connect(function() move(hitStroke, { Color = THEME.stroke }, true) end)
-    -- отступы по бокам, чтобы кружок не вылезал за рамку
     local bar = new("Frame", {
-        Size = UDim2.new(1, -24, 0, 4), Position = UDim2.new(0, 12, 0.5, -2),
-        BackgroundColor3 = Color3.fromRGB(58, 58, 62), BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 0.5, -8),
+        BackgroundColor3 = Color3.fromRGB(46, 46, 50), BorderSizePixel = 0,
     }, hit)
-    corner(bar, 2)
+    corner(bar, 8)
     local fill = new("Frame", {
-        Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = THEME.accent, BorderSizePixel = 0,
+        Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
     }, bar)
-    corner(fill, 2)
+    corner(fill, 8)
+    gradient(fill, Color3.fromRGB(18, 52, 42), Color3.fromRGB(52, 160, 122))
+    local glow = stroke(fill, Color3.fromRGB(52, 160, 122), 0.75)
+
+    local KNOB_W = 36
     local knob = new("Frame", {
-        Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0, 0, 0.5, 0),
-        BackgroundColor3 = THEME.text, BorderSizePixel = 0, ZIndex = 2,
+        Size = UDim2.fromOffset(KNOB_W, 22), AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0, KNOB_W / 2, 0.5, 0),
+        BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 2,
     }, bar)
-    corner(knob, 9)
+    corner(knob, 11)
+    hit.MouseEnter:Connect(function() move(glow, { Transparency = 0.45 }, true) end)
+    hit.MouseLeave:Connect(function() move(glow, { Transparency = 0.75 }, true) end)
 
     local dragging = false
     local function draw()
@@ -189,8 +191,10 @@ local function makeSlider(holder, o, page, connect)
         local rel = log and math.log(value / min) / math.log(max / min) or (value - min) / (max - min)
         rel = math.clamp(rel, 0, 1)
         -- при перетаскивании без анимации, чтобы ползунок не отставал
-        move(fill, { Size = UDim2.new(rel, 0, 1, 0) }, not dragging)
-        move(knob, { Position = UDim2.new(rel, 0, 0.5, 0) }, not dragging)
+        -- кружок не выходит за края дорожки
+        local offset = KNOB_W / 2 - KNOB_W * rel
+        move(fill, { Size = UDim2.new(rel, offset, 1, 0) }, not dragging)
+        move(knob, { Position = UDim2.new(rel, offset, 0.5, 0) }, not dragging)
     end
     local function set(v)
         local old = value
@@ -199,7 +203,8 @@ local function makeSlider(holder, o, page, connect)
         if value ~= old and o.Callback then task.spawn(o.Callback, value) end
     end
     local function fromX(x)
-        local rel = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+        local pill = knob.AbsoluteSize.X
+        local rel = math.clamp((x - bar.AbsolutePosition.X - pill / 2) / math.max(bar.AbsoluteSize.X - pill, 1), 0, 1)
         if log then
             local v = min * (max / min) ^ rel
             local unit = 10 ^ (math.floor(math.log10(v)) - 2)
@@ -723,8 +728,7 @@ function Library:CreateWindow(opts)
 
     local function sliderCard(tab, o, extra, after)
         local frame, item = card(tab, "Frame", extra, after)
-        frame.BackgroundTransparency = 1
-        frame:FindFirstChildOfClass("UIStroke").Enabled = false
+        item.height = 64
         makeSlider(frame, o, tab.page, connect)
         return item
     end
@@ -736,7 +740,7 @@ function Library:CreateWindow(opts)
             Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "",
         }, frame)
         label(head, {
-            Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -90, 1, 0), Text = o.Title,
+            Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -122, 1, 0), Text = o.Title,
         })
         local draw = makeSwitch(head)
         draw(state, false)
@@ -1000,7 +1004,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
-    print("[Wind Hub] UI v25 загружен")
+    print("[Wind Hub] UI v26 загружен")
     return Window
 end
 
