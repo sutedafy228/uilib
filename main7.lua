@@ -1,4 +1,4 @@
--- Wind Hub UI v24: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v25: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -271,20 +271,33 @@ end
 
 local function makeGear(parent)
     local btn = new("TextButton", {
-        Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -100, 0.5, -14),
-        BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Visible = false,
+        Size = UDim2.fromOffset(30, 30), AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(1, -86, 0.5, 0), BackgroundTransparency = 1,
+        Text = "", AutoButtonColor = false, Visible = false,
     }, parent)
-    -- значок ровно по центру кнопки
-    local img = icon(btn, "settings", 19, UDim2.fromScale(0.5, 0.5), THEME.dim)
-    local token = 0
+    -- значок Lucide settings ровно по центру кнопки, крутится вокруг своей оси
+    local img = icon(btn, "settings", 20, UDim2.fromScale(0.5, 0.5), THEME.dim)
+    local opened, token = false, 0
+
+    btn.MouseEnter:Connect(function() move(img, { ImageColor3 = THEME.text }, true) end)
+    btn.MouseLeave:Connect(function()
+        -- во время поворота не перебиваем анимацию
+        if math.abs(img.Rotation) < 1 then
+            move(img, { ImageColor3 = opened and THEME.text or THEME.dim }, true)
+        end
+    end)
+
     return btn, function(active)
+        opened = active
         token += 1
         local my = token
-        move(img, { ImageColor3 = active and THEME.text or THEME.dim }, true)
-        move(img, { Rotation = active and 180 or -180 }, true, 0.4)
-        -- значок симметричный: после поворота незаметно возвращаем 0,
-        -- иначе повёрнутая картинка не обрезается краями списка
-        task.delay(0.42, function()
+        -- открытие: по часовой, закрытие: против часовой
+        move(img, {
+            Rotation = active and 180 or -180,
+            ImageColor3 = active and THEME.text or THEME.dim,
+        }, true, 0.45)
+        -- значок симметричный: после поворота незаметно возвращаем 0
+        task.delay(0.47, function()
             if my == token and img.Parent then img.Rotation = 0 end
         end)
     end
@@ -583,6 +596,7 @@ function Library:CreateWindow(opts)
                 local token = item.token
                 if not closed then frame.Visible = true end
                 move(frame, {
+                    -- настройки стоят ровно под главной функцией: тот же X и та же ширина
                     Position = UDim2.fromOffset(1, y),
                     Size = UDim2.new(1, -10, 0, closed and 0 or item.height),
                 }, animate)
@@ -986,6 +1000,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
+    print("[Wind Hub] UI v25 загружен")
     return Window
 end
 
