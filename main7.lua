@@ -1,4 +1,4 @@
--- Wind Hub UI v31: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v32: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -489,7 +489,7 @@ function Library:CreateWindow(opts)
     })
     label(header, {
         Position = UDim2.fromOffset(24, 38), Size = UDim2.fromOffset(260, 16),
-        Text = subtitle, TextSize = 11, TextColor3 = THEME.dim,
+        Text = subtitle .. "  |  v32", TextSize = 11, TextColor3 = THEME.dim,
     })
 
     local function headerButton(offset)
@@ -804,6 +804,7 @@ function Library:CreateWindow(opts)
         local last = main
         local function child()
             main.gear.Visible = true
+            main.frame.ZIndex = 20 -- главная функция всегда выше своих настроек
             return { owner = main }
         end
         function api:Toggle(t)
@@ -1025,7 +1026,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
-    print("[Wind Hub] UI v31 загружен")
+    print("[Wind Hub] UI v32 загружен")
     return Window
 end
 
