@@ -1,4 +1,4 @@
--- Wind Hub UI v29: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v30: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -27,7 +27,6 @@ local SIDEBAR = 222
 local FOOTER = 58
 local CARD_H, GAP_Y, GROUP_GAP = 46, 7, 6
 local SLIDE = 0.3  -- время выезда настроек
-local UNDER = 20   -- насколько "ящик" настроек заходит под функцию (больше скругления)
 
 local ICONS = {
     ["x"] = { 16898613869, Vector2.new(869, 906) },
@@ -598,55 +597,38 @@ function Library:CreateWindow(opts)
                 local parentTop = y
                 y = y + item.height + GAP_Y
 
-                -- настройки лежат в "ящике" под функцией и выезжают из-под неё
-                local children = {}
+                -- настройки выезжают из функции поверх неё: ничем не перекрываются и не обрезаются
+                local open = item.open == true
+                item.token = (item.token or 0) + 1
+                local token = item.token
+                local order = 0
                 for i = index + 1, #items do
-                    if items[i].owner ~= item then break end
-                    table.insert(children, items[i])
-                end
-                if #children > 0 then
-                    local fresh = item.drawer == nil
-                    if fresh then
-                        -- функция рисуется поверх ящика: настройки уходят под неё
-                        item.frame.ZIndex = 3
-                        item.drawer = new("Frame", {
-                            BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true,
-                        }, current.page)
-                        item.content = new("Frame", {
-                            BackgroundTransparency = 1, BorderSizePixel = 0,
-                        }, item.drawer)
-                    end
-                    local smooth = animate and not fresh
-                    local top = parentTop + UNDER
-                    local inner = item.height + GAP_Y - UNDER
-                    for _, child in ipairs(children) do
-                        local added = child.frame.Parent ~= item.content
-                        if added then child.frame.Parent = item.content end
-                        move(child.frame, {
-                            Position = UDim2.fromOffset(1, inner),
-                            Size = UDim2.new(1, -10, 0, child.height),
-                        }, smooth and not added, SLIDE)
-                        inner = inner + child.height + GAP_Y
-                    end
-
-                    local open = item.open == true
-                    item.token = (item.token or 0) + 1
-                    local token, drawer = item.token, item.drawer
-                    if open then drawer.Visible = true end
-                    item.content.Size = UDim2.new(1, 0, 0, inner)
-                    move(drawer, {
-                        Position = UDim2.fromOffset(0, top),
-                        Size = UDim2.new(1, 0, 0, open and inner or 0),
-                    }, smooth, SLIDE)
-                    move(item.content, { Position = UDim2.fromOffset(0, open and 0 or -inner) }, smooth, SLIDE)
+                    local child = items[i]
+                    if child.owner ~= item then break end
+                    order = order + 1
+                    local frame = child.frame
+                    frame.ZIndex = 1 + order
+                    local size = UDim2.new(1, -10, 0, child.height)
+                    local home = UDim2.fromOffset(1, parentTop)
+                    local fresh = not child.placed
+                    child.placed = true
                     if open then
-                        y = top + inner
-                    elseif smooth then
-                        task.delay(SLIDE + 0.02, function()
-                            if item.token == token then drawer.Visible = false end
-                        end)
+                        -- скрытую настройку сначала ставим на функцию, оттуда она едет вниз
+                        if fresh or not frame.Visible then
+                            frame.Position, frame.Size = home, size
+                            frame.Visible = true
+                        end
+                        move(frame, { Position = UDim2.fromOffset(1, y), Size = size }, animate, SLIDE)
+                        y = y + child.height + GAP_Y
                     else
-                        drawer.Visible = false
+                        move(frame, { Position = home, Size = size }, animate and not fresh, SLIDE)
+                        if animate and not fresh then
+                            task.delay(SLIDE + 0.02, function()
+                                if item.token == token then frame.Visible = false end
+                            end)
+                        else
+                            frame.Visible = false
+                        end
                     end
                 end
             end
@@ -1040,7 +1022,7 @@ function Library:CreateWindow(opts)
         end
     end)
 
-    print("[Wind Hub] UI v29 загружен")
+    print("[Wind Hub] UI v30 загружен")
     return Window
 end
 
