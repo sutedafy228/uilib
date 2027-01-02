@@ -1,4 +1,4 @@
--- Wind Hub UI v23: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
+-- Wind Hub UI v24: тёмные раздельные блоки, крупный шрифт, подсветка при наведении
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -29,6 +29,7 @@ local CARD_H, GAP_Y, SECTION_H = 46, 7, 32
 
 local ICONS = {
     ["x"] = { 16898613869, Vector2.new(869, 906) },
+    ["settings"] = { 16898613777, Vector2.new(771, 257) }, -- Lucide
     ["chevron-down"] = { 16898612819, Vector2.new(196, 918) },
 }
 
@@ -270,28 +271,22 @@ end
 
 local function makeGear(parent)
     local btn = new("TextButton", {
-        Size = UDim2.fromOffset(26, 26), Position = UDim2.new(1, -96, 0.5, -13),
+        Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -100, 0.5, -14),
         BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Visible = false,
     }, parent)
-    local parts = {}
-    local function dot(x, y, size, color)
-        local d = new("Frame", {
-            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y),
-            Size = UDim2.fromOffset(size, size), BackgroundColor3 = color or THEME.dim,
-            BorderSizePixel = 0,
-        }, btn)
-        corner(d, math.ceil(size / 2))
-        if not color then table.insert(parts, d) end
-    end
-    for _, p in ipairs({ {0,-7}, {5,-5}, {7,0}, {5,5}, {0,7}, {-5,5}, {-7,0}, {-5,-5} }) do
-        dot(p[1], p[2], 4)
-    end
-    dot(0, 0, 13)
-    dot(0, 0, 5, THEME.categoryA)
+    -- значок ровно по центру кнопки
+    local img = icon(btn, "settings", 19, UDim2.fromScale(0.5, 0.5), THEME.dim)
+    local token = 0
     return btn, function(active)
-        for _, d in ipairs(parts) do
-            move(d, { BackgroundColor3 = active and THEME.text or THEME.dim }, true)
-        end
+        token += 1
+        local my = token
+        move(img, { ImageColor3 = active and THEME.text or THEME.dim }, true)
+        move(img, { Rotation = active and 180 or -180 }, true, 0.4)
+        -- значок симметричный: после поворота незаметно возвращаем 0,
+        -- иначе повёрнутая картинка не обрезается краями списка
+        task.delay(0.42, function()
+            if my == token and img.Parent then img.Rotation = 0 end
+        end)
     end
 end
 
@@ -588,8 +583,8 @@ function Library:CreateWindow(opts)
                 local token = item.token
                 if not closed then frame.Visible = true end
                 move(frame, {
-                    Position = UDim2.fromOffset(owner and 15 or 1, y),
-                    Size = UDim2.new(1, owner and -24 or -10, 0, closed and 0 or item.height),
+                    Position = UDim2.fromOffset(1, y),
+                    Size = UDim2.new(1, -10, 0, closed and 0 or item.height),
                 }, animate)
                 if closed then
                     if animate then
